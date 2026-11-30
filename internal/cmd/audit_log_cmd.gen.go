@@ -35,7 +35,7 @@ func newAuditLogListEntriesCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "entries",
 		Short: "List your account's audit log entries",
-		Long:  "List your account's audit log, newest first.\n\nEvery filter is optional except `start_time`, and an omitted filter matches everything. A\nlist filter takes comma-separated values and matches any of them. Read-only API calls are\nleft out unless `include_read_only_calls` is `true`.\n\nPage with `cursor` and `limit`, sending the same filters on every page. A cursor from a\nrequest with other filters is refused with a 422 on `cursor`. Entries older than the last\n15 days are listed once your account's history is available.\n\nA read that takes too long, or whose store fails, answers 503 `audit_log_unavailable`:\nretry, or narrow the time range. Requires the audit logging feature of your plan.",
+		Long:  "List your account's audit log, newest first.\n\nEvery filter is optional except `start_time`, and an omitted filter matches everything. A\nlist filter takes comma-separated values and matches any of them. Read-only API calls are\nleft out unless `include_read_only_calls` is `true`.\n\nPage with `cursor` and `limit`, sending the same filters on every page. A cursor from a\nrequest with other filters is refused with a 422 on `cursor`. Entries older than the last\n15 days are listed once your account's history is available.\n\nA read that takes too long, or whose store fails, answers 503 `audit_log_unavailable`:\nretry, or narrow the time range. Requires the audit logging feature of your plan.\n\nWith `with_count=true`, `count` holds the number of entries the filters match across the\nwhole range. It is counted on each request, so it can change between pages as entries\narrive. It is null when counting took too long; the entries are still returned.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -119,7 +119,14 @@ func newAuditLogListEntriesCmd() *cobra.Command {
 				}
 				req = req.Limit(limit)
 			}
-			if !changed(cmd, "cursor", "limit") {
+			if changed(cmd, "with-count") {
+				withCount, err := flagBool(cmd, "with-count")
+				if err != nil {
+					return err
+				}
+				req = req.WithCount(withCount)
+			}
+			if !changed(cmd, "cursor", "limit", "with-count") {
 				return renderPages(cmd, []string{"event_time", "event_type", "actor_email", "outcome", "api_name", "client_ip"}, func(cursor string) (any, *http.Response, error) {
 					r := req
 					if cursor != "" {
@@ -146,5 +153,6 @@ func newAuditLogListEntriesCmd() *cobra.Command {
 	cmd.Flags().Bool("include-read-only-calls", false, "true to include read-only API calls. false, the default, leaves them out.")
 	cmd.Flags().String("cursor", "", "Position to continue from, as returned in next_cursor by the previous page. Omit it to start from the first page. The value is opaque; do not build or modify one.")
 	cmd.Flags().Int32("limit", 0, "Maximum number of items to return, between 1 and 100.")
+	cmd.Flags().Bool("with-count", false, "Whether to also return the total number of items across every page, in count. Off by default: counting costs an extra query.")
 	return cmd
 }
