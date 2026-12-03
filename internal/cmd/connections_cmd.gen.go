@@ -385,7 +385,7 @@ func newConnectionsAddSnowflakeCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "snowflake", &connectionsAddNative{
 				group:          flagGroup{"snowflake", []string{"account", "user", "private-key", "private-key-prompt", "private-key-passphrase", "private-key-passphrase-prompt", "warehouse"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddSnowflake,
 			})
 		},
@@ -410,7 +410,7 @@ func newConnectionsAddBigqueryCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "bigquery", &connectionsAddNative{
 				group:          flagGroup{"bigquery", []string{"service-account-key", "service-account-key-prompt"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddBigquery,
 			})
 		},
@@ -430,7 +430,7 @@ func newConnectionsAddRedshiftCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "redshift", &connectionsAddNative{
 				group:          flagGroup{"redshift", []string{"host", "port", "user", "password", "password-prompt", "db-name", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddRedshift,
 			})
 		},
@@ -459,7 +459,7 @@ func newConnectionsAddDatabricksMetastoreSqlWarehouseCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "databricks-metastore-sql-warehouse", &connectionsAddNative{
 				group:          flagGroup{"databricks-metastore-sql-warehouse", []string{"workspace-url", "workspace-id", "azure-tenant-id", "azure-workspace-resource-id", "oauth-client-id", "oauth-client-secret", "oauth-client-secret-prompt", "token", "token-prompt"}},
-				selfHostedOnly: []string{"bq-project-id"},
+				selfHostedOnly: []string{"bq-project-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddDatabricksMetastoreSqlWarehouse,
 			})
 		},
@@ -486,7 +486,7 @@ func newConnectionsAddDatabricksSqlWarehouseCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "databricks-sql-warehouse", &connectionsAddNative{
 				group:          flagGroup{"databricks-sql-warehouse", []string{"workspace-url", "azure-tenant-id", "azure-workspace-resource-id", "oauth-client-id", "oauth-client-secret", "oauth-client-secret-prompt", "token", "token-prompt", "workspace-id"}},
-				selfHostedOnly: []string{"bq-project-id"},
+				selfHostedOnly: []string{"bq-project-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddDatabricksSqlWarehouse,
 			})
 		},
@@ -513,7 +513,7 @@ func newConnectionsAddPostgresCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "postgres", &connectionsAddNative{
 				group:          flagGroup{"postgres", []string{"host", "port", "user", "password", "password-prompt", "db-name", "rds-proxy", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddPostgres,
 			})
 		},
@@ -543,7 +543,7 @@ func newConnectionsAddMysqlCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "mysql", &connectionsAddNative{
 				group:          flagGroup{"mysql", []string{"host", "port", "user", "password", "password-prompt", "db-name", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddMysql,
 			})
 		},
@@ -572,7 +572,7 @@ func newConnectionsAddMariadbCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "mariadb", &connectionsAddNative{
 				group:          flagGroup{"mariadb", []string{"host", "port", "user", "password", "password-prompt", "db-name"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddMariadb,
 			})
 		},
@@ -596,7 +596,7 @@ func newConnectionsAddOracleCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "oracle", &connectionsAddNative{
 				group:          flagGroup{"oracle", []string{"host", "port", "user", "password", "password-prompt", "db-name", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddOracle,
 			})
 		},
@@ -625,7 +625,7 @@ func newConnectionsAddDb2Cmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "db2", &connectionsAddNative{
 				group:          flagGroup{"db2", []string{"host", "port", "user", "password", "password-prompt", "db-name", "ssl-ca-data", "ssl-disabled"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddDb2,
 			})
 		},
@@ -651,7 +651,7 @@ func newConnectionsAddTeradataCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "teradata", &connectionsAddNative{
 				group:          flagGroup{"teradata", []string{"host", "port", "user", "password", "password-prompt", "db-name", "ssl-ca-data", "ssl-disabled", "td-logmech", "td-sslmode"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddTeradata,
 			})
 		},
@@ -681,7 +681,7 @@ func newConnectionsAddClickhouseCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "clickhouse", &connectionsAddNative{
 				group:          flagGroup{"clickhouse", []string{"host", "port", "user", "password", "password-prompt", "db-name"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddClickhouse,
 			})
 		},
@@ -705,7 +705,7 @@ func newConnectionsAddStarburstEnterpriseCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "starburst-enterprise", &connectionsAddNative{
 				group:          flagGroup{"starburst-enterprise", []string{"host", "port", "user", "password", "password-prompt", "db-name", "ssl-ca-data", "ssl-disabled"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddStarburstEnterprise,
 			})
 		},
@@ -731,7 +731,7 @@ func newConnectionsAddStarburstGalaxyCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "starburst-galaxy", &connectionsAddNative{
 				group:          flagGroup{"starburst-galaxy", []string{"host", "port", "user", "password", "password-prompt", "db-name"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddStarburstGalaxy,
 			})
 		},
@@ -755,7 +755,7 @@ func newConnectionsAddAzureSqlDatabaseCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "azure-sql-database", &connectionsAddNative{
 				group:          flagGroup{"azure-sql-database", []string{"host", "port", "user", "password", "password-prompt", "db-name"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddAzureSqlDatabase,
 			})
 		},
@@ -779,7 +779,7 @@ func newConnectionsAddAzureDedicatedSqlPoolCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "azure-dedicated-sql-pool", &connectionsAddNative{
 				group:          flagGroup{"azure-dedicated-sql-pool", []string{"host", "port", "user", "password", "password-prompt", "db-name"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddAzureDedicatedSqlPool,
 			})
 		},
@@ -803,7 +803,7 @@ func newConnectionsAddSapHanaCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "sap-hana", &connectionsAddNative{
 				group:          flagGroup{"sap-hana", []string{"host", "port", "user", "password", "password-prompt", "db-name"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddSapHana,
 			})
 		},
@@ -827,7 +827,7 @@ func newConnectionsAddHiveMysqlCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "hive-mysql", &connectionsAddNative{
 				group:          flagGroup{"hive-mysql", []string{"host", "port", "user", "password", "password-prompt", "db-name", "ssl-ca-url"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddHiveMysql,
 			})
 		},
@@ -852,7 +852,7 @@ func newConnectionsAddDremioCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "dremio", &connectionsAddNative{
 				group:          flagGroup{"dremio", []string{"host", "port", "token", "token-prompt", "db-name", "tls"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddDremio,
 			})
 		},
@@ -876,7 +876,7 @@ func newConnectionsAddMotherduckCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "motherduck", &connectionsAddNative{
 				group:          flagGroup{"motherduck", []string{"db-name", "token", "token-prompt"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddMotherduck,
 			})
 		},
@@ -897,7 +897,7 @@ func newConnectionsAddMicrosoftFabricCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "microsoft-fabric", &connectionsAddNative{
 				group:          flagGroup{"microsoft-fabric", []string{"host", "port", "db-name", "tenant-id", "app-client-id", "app-client-secret", "app-client-secret-prompt"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddMicrosoftFabric,
 			})
 		},
@@ -921,8 +921,8 @@ func newConnectionsAddPrestoCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "presto", &connectionsAddNative{
-				group:          flagGroup{"presto", []string{"host", "port", "user", "catalog", "http-scheme", "metadata-catalog-id", "password", "password-prompt", "schema", "ssl-skip-verification"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				group:          flagGroup{"presto", []string{"host", "port", "user", "http-scheme", "metadata-catalog-id", "password", "password-prompt", "schema", "ssl-skip-verification"}},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "workgroup"},
 				build:          buildConnectionsAddPresto,
 			})
 		},
@@ -930,7 +930,6 @@ func newConnectionsAddPrestoCmd() *cobra.Command {
 	cmd.Flags().String("host", "", "Hostname of the Presto or Trino coordinator.")
 	cmd.Flags().Int32("port", 0, "Port the coordinator listens on.")
 	cmd.Flags().String("user", "", "User Monte Carlo signs in as.")
-	cmd.Flags().String("catalog", "", "Catalog Monte Carlo queries.")
 	cmd.Flags().String("http-scheme", "", "Whether to reach the coordinator over http or https.")
 	cmd.Flags().String("metadata-catalog-id", "", "Name of the catalog in the metadata store, when it differs from catalog. Requires catalog, which may then hold only lowercase letters, digits, _ and -.")
 	cmd.Flags().String("password", "", "Password of user. Leave it out for a cluster that takes none. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
@@ -950,7 +949,7 @@ func newConnectionsAddHiveCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "hive", &connectionsAddNative{
 				group:          flagGroup{"hive", []string{"host", "user", "auth-mode", "db-name", "port"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddHive,
 			})
 		},
@@ -974,7 +973,7 @@ func newConnectionsAddSqlServerCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "sql-server", &connectionsAddNative{
 				group:          flagGroup{"sql-server", []string{"host", "port", "auth-mode", "db-name", "kdc", "keytab-base64", "keytab-base64-prompt", "password", "password-prompt", "principal", "realm", "user"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddSqlServer,
 			})
 		},
@@ -1005,7 +1004,7 @@ func newConnectionsAddSalesforceCrmCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "salesforce-crm", &connectionsAddNative{
 				group:          flagGroup{"salesforce-crm", []string{"auth-mode", "consumer-key", "consumer-secret", "consumer-secret-prompt", "domain", "password", "password-prompt", "security-token", "security-token-prompt", "username"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddSalesforceCrm,
 			})
 		},
@@ -1034,7 +1033,7 @@ func newConnectionsAddSalesforceDataCloudCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "salesforce-data-cloud", &connectionsAddNative{
 				group:          flagGroup{"salesforce-data-cloud", []string{"auth-mode", "domain", "consumer-key", "consumer-secret", "consumer-secret-prompt", "dataspace", "dataspaces", "private-key", "private-key-prompt", "username"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddSalesforceDataCloud,
 			})
 		},
@@ -1063,7 +1062,7 @@ func newConnectionsAddTableauCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "tableau", &connectionsAddNative{
 				group:          flagGroup{"tableau", []string{"server-name", "connected-app-client-id", "connected-app-secret-id", "connected-app-secret-value", "connected-app-secret-value-prompt", "password", "password-prompt", "site-name", "token-name", "token-value", "token-value-prompt", "username", "verify-ssl"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddTableau,
 			})
 		},
@@ -1094,7 +1093,7 @@ func newConnectionsAddLookerCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "looker", &connectionsAddNative{
 				group:          flagGroup{"looker", []string{"base-url", "api-client-id", "api-client-secret", "api-client-secret-prompt", "verify-ssl"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddLooker,
 			})
 		},
@@ -1117,7 +1116,7 @@ func newConnectionsAddLookerGitCloneCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "looker-git-clone", &connectionsAddNative{
 				group:          flagGroup{"looker-git-clone", []string{"repo-url", "ssh-key", "ssh-key-prompt", "ssl-ca-data", "ssl-skip-cert-verification", "token", "token-prompt", "username"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddLookerGitClone,
 			})
 		},
@@ -1143,7 +1142,7 @@ func newConnectionsAddPowerBiCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "power-bi", &connectionsAddNative{
 				group:          flagGroup{"power-bi", []string{"tenant-id", "app-client-id", "auth-mode", "app-client-secret", "app-client-secret-prompt", "password", "password-prompt", "username"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddPowerBi,
 			})
 		},
@@ -1170,7 +1169,7 @@ func newConnectionsAddFivetranCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "fivetran", &connectionsAddNative{
 				group:          flagGroup{"fivetran", []string{"api-key", "api-key-prompt", "api-password", "api-password-prompt", "base-url"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddFivetran,
 			})
 		},
@@ -1193,7 +1192,7 @@ func newConnectionsAddAzureDataFactoryCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "azure-data-factory", &connectionsAddNative{
 				group:          flagGroup{"azure-data-factory", []string{"tenant-id", "app-client-id", "app-client-secret", "app-client-secret-prompt", "subscription-id", "resource-group-name", "factory-name"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddAzureDataFactory,
 			})
 		},
@@ -1218,7 +1217,7 @@ func newConnectionsAddInformaticaV2Cmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "informatica-v2", &connectionsAddNative{
 				group:          flagGroup{"informatica-v2", []string{"auth-mode", "base-url", "oauth-access-token-endpoint", "oauth-client-id", "oauth-client-secret", "oauth-client-secret-prompt", "oauth-grant-type", "oauth-password", "oauth-password-prompt", "oauth-scope", "oauth-username", "org-id", "password", "password-prompt", "username"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddInformaticaV2,
 			})
 		},
@@ -1253,7 +1252,7 @@ func newConnectionsAddMulesoftCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "mulesoft", &connectionsAddNative{
 				group:          flagGroup{"mulesoft", []string{"app-client-id", "app-client-secret", "app-client-secret-prompt", "org-id", "region"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddMulesoft,
 			})
 		},
@@ -1277,7 +1276,7 @@ func newConnectionsAddGcpDataformCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "gcp-dataform", &connectionsAddNative{
 				group:          flagGroup{"gcp-dataform", []string{"project-id", "locations", "service-account-key", "service-account-key-prompt"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddGcpDataform,
 			})
 		},
@@ -1319,7 +1318,7 @@ func newConnectionsAddPineconeCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "pinecone", &connectionsAddNative{
 				group:          flagGroup{"pinecone", []string{"environment", "project-id", "api-key", "api-key-prompt"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddPinecone,
 			})
 		},
@@ -1371,15 +1370,17 @@ func newConnectionsAddGlueCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "glue", &connectionsAddNative{
-				group:          flagGroup{"glue", []string{"assumable-role", "aws-region", "external-id", "ssl-ca-data"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				group:          flagGroup{"glue", []string{"assumable-role", "auth-type", "aws-region", "external-id", "ssl-ca-data"}},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddGlue,
 			})
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Required with iam_assume_role, and refused with iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it for iam_assume_role.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of a CA certificate to check the AWS endpoint's certificate against.")
 	registerConnectionsAddFlags(cmd)
 	return cmd
@@ -1393,17 +1394,17 @@ func newConnectionsAddAthenaCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "athena", &connectionsAddNative{
-				group:          flagGroup{"athena", []string{"assumable-role", "aws-region", "catalog", "external-id", "workgroup"}},
+				group:          flagGroup{"athena", []string{"assumable-role", "auth-type", "aws-region", "external-id"}},
 				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
 				build:          buildConnectionsAddAthena,
 			})
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Required with iam_assume_role, and refused with iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it for iam_assume_role.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
-	cmd.Flags().String("catalog", "", "Athena data catalog to query. Omit it to use AwsDataCatalog.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
-	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Omit it to use the primary workgroup. The role needs permission to start queries in it.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	registerConnectionsAddFlags(cmd)
 	return cmd
 }
@@ -1417,7 +1418,7 @@ func newConnectionsAddS3Cmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "s3", &connectionsAddNative{
 				group:          flagGroup{"s3", []string{"assumable-role", "bucket", "prefix", "external-id"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddS3,
 			})
 		},
@@ -1439,7 +1440,7 @@ func newConnectionsAddHiveS3Cmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "hive-s3", &connectionsAddNative{
 				group:          flagGroup{"hive-s3", []string{"assumable-role", "bucket", "prefix", "external-id"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddHiveS3,
 			})
 		},
@@ -1461,7 +1462,7 @@ func newConnectionsAddSparkCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "spark", &connectionsAddNative{
 				group:          flagGroup{"spark", []string{"mode", "user", "db-name", "host", "password", "password-prompt", "port", "url"}},
-				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id"},
+				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddSpark,
 			})
 		},
@@ -1494,6 +1495,8 @@ func registerConnectionsAddFlags(cmd *cobra.Command) {
 	cmd.Flags().String("self-hosted-file-path", "", "Path of the file on the deployment that holds the connection's credentials.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	registerConnectionsAddCommandFlags(cmd)
 }
 
@@ -4716,12 +4719,23 @@ func buildConnectionsAddDbtCloudWebhook(cmd *cobra.Command, api *sdk.APIClient, 
 
 func buildConnectionsAddGlue(cmd *cobra.Command, api *sdk.APIClient, connectionType string) (*connectionsAddCredentials, error) {
 	var err error
-	if err := requireAny(cmd, "assumable-role"); err != nil {
-		return nil, err
+	var assumableRole string
+	if changed(cmd, "assumable-role") {
+		assumableRole, err = flagString(cmd, "assumable-role")
+		if err != nil {
+			return nil, err
+		}
 	}
-	assumableRole, err := flagString(cmd, "assumable-role")
-	if err != nil {
-		return nil, err
+	var authType *sdk.AwsAuthType
+	if changed(cmd, "auth-type") {
+		authTypeValue, err := flagString(cmd, "auth-type")
+		if err != nil {
+			return nil, err
+		}
+		authType, err = sdk.NewAwsAuthTypeFromValue(authTypeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
 	}
 	var awsRegion string
 	if changed(cmd, "aws-region") {
@@ -4744,7 +4758,13 @@ func buildConnectionsAddGlue(cmd *cobra.Command, api *sdk.APIClient, connectionT
 			return nil, err
 		}
 	}
-	body := sdk.NewGlueCredentialsIn(assumableRole)
+	body := sdk.NewGlueCredentialsIn()
+	if changed(cmd, "assumable-role") {
+		body.SetAssumableRole(assumableRole)
+	}
+	if changed(cmd, "auth-type") {
+		body.SetAuthType(*authType)
+	}
 	if changed(cmd, "aws-region") {
 		body.SetAwsRegion(awsRegion)
 	}
@@ -4756,7 +4776,13 @@ func buildConnectionsAddGlue(cmd *cobra.Command, api *sdk.APIClient, connectionT
 	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
-			candidate := sdk.NewGlueCredentialsValidateIn(deploymentId, assumableRole)
+			candidate := sdk.NewGlueCredentialsValidateIn(deploymentId)
+			if changed(cmd, "assumable-role") {
+				candidate.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				candidate.SetAuthType(*authType)
+			}
 			if changed(cmd, "aws-region") {
 				candidate.SetAwsRegion(awsRegion)
 			}
@@ -4785,12 +4811,23 @@ func buildConnectionsAddGlue(cmd *cobra.Command, api *sdk.APIClient, connectionT
 
 func buildConnectionsAddAthena(cmd *cobra.Command, api *sdk.APIClient, connectionType string) (*connectionsAddCredentials, error) {
 	var err error
-	if err := requireAny(cmd, "assumable-role"); err != nil {
-		return nil, err
+	var assumableRole string
+	if changed(cmd, "assumable-role") {
+		assumableRole, err = flagString(cmd, "assumable-role")
+		if err != nil {
+			return nil, err
+		}
 	}
-	assumableRole, err := flagString(cmd, "assumable-role")
-	if err != nil {
-		return nil, err
+	var authType *sdk.AwsAuthType
+	if changed(cmd, "auth-type") {
+		authTypeValue, err := flagString(cmd, "auth-type")
+		if err != nil {
+			return nil, err
+		}
+		authType, err = sdk.NewAwsAuthTypeFromValue(authTypeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
 	}
 	var awsRegion string
 	if changed(cmd, "aws-region") {
@@ -4820,7 +4857,13 @@ func buildConnectionsAddAthena(cmd *cobra.Command, api *sdk.APIClient, connectio
 			return nil, err
 		}
 	}
-	body := sdk.NewAthenaCredentialsIn(assumableRole)
+	body := sdk.NewAthenaCredentialsIn()
+	if changed(cmd, "assumable-role") {
+		body.SetAssumableRole(assumableRole)
+	}
+	if changed(cmd, "auth-type") {
+		body.SetAuthType(*authType)
+	}
 	if changed(cmd, "aws-region") {
 		body.SetAwsRegion(awsRegion)
 	}
@@ -4835,7 +4878,13 @@ func buildConnectionsAddAthena(cmd *cobra.Command, api *sdk.APIClient, connectio
 	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
-			candidate := sdk.NewAthenaCredentialsValidateIn(deploymentId, assumableRole)
+			candidate := sdk.NewAthenaCredentialsValidateIn(deploymentId)
+			if changed(cmd, "assumable-role") {
+				candidate.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				candidate.SetAuthType(*authType)
+			}
 			if changed(cmd, "aws-region") {
 				candidate.SetAwsRegion(awsRegion)
 			}
@@ -5101,6 +5150,13 @@ func buildConnectionsAddSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient, co
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var selfHostedAwsExternalId string
 	if changed(cmd, "self-hosted-aws-external-id") {
 		selfHostedAwsExternalId, err = flagString(cmd, "self-hosted-aws-external-id")
@@ -5115,6 +5171,13 @@ func buildConnectionsAddSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient, co
 			return nil, err
 		}
 	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
+		if err != nil {
+			return nil, err
+		}
+	}
 	body := sdk.NewAwsSecretsManagerCredentialsIn(connectionType, selfHostedAwsAwsSecret)
 	if changed(cmd, "self-hosted-aws-assumable-role") {
 		body.SetAssumableRole(selfHostedAwsAssumableRole)
@@ -5125,11 +5188,17 @@ func buildConnectionsAddSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient, co
 	if changed(cmd, "bq-project-id") {
 		body.SetBqProjectId(bqProjectId)
 	}
+	if changed(cmd, "catalog") {
+		body.SetCatalog(catalog)
+	}
 	if changed(cmd, "self-hosted-aws-external-id") {
 		body.SetExternalId(selfHostedAwsExternalId)
 	}
 	if changed(cmd, "sql-warehouse-id") {
 		body.SetSqlWarehouseId(sqlWarehouseId)
+	}
+	if changed(cmd, "workgroup") {
+		body.SetWorkgroup(workgroup)
 	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -5143,11 +5212,17 @@ func buildConnectionsAddSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient, co
 			if changed(cmd, "bq-project-id") {
 				candidate.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				candidate.SetCatalog(catalog)
+			}
 			if changed(cmd, "self-hosted-aws-external-id") {
 				candidate.SetExternalId(selfHostedAwsExternalId)
 			}
 			if changed(cmd, "sql-warehouse-id") {
 				candidate.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				candidate.SetWorkgroup(workgroup)
 			}
 			return retryOnTransient(cmd, api.CredentialsAPI.ValidateAwsSecretsManagerCredentials(ctx).AwsSecretsManagerCredentialsValidateIn(*candidate).Execute)
 		},
@@ -5182,9 +5257,23 @@ func buildConnectionsAddSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient, co
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var sqlWarehouseId string
 	if changed(cmd, "sql-warehouse-id") {
 		sqlWarehouseId, err = flagString(cmd, "sql-warehouse-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
 		if err != nil {
 			return nil, err
 		}
@@ -5193,8 +5282,14 @@ func buildConnectionsAddSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient, co
 	if changed(cmd, "bq-project-id") {
 		body.SetBqProjectId(bqProjectId)
 	}
+	if changed(cmd, "catalog") {
+		body.SetCatalog(catalog)
+	}
 	if changed(cmd, "sql-warehouse-id") {
 		body.SetSqlWarehouseId(sqlWarehouseId)
+	}
+	if changed(cmd, "workgroup") {
+		body.SetWorkgroup(workgroup)
 	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -5202,8 +5297,14 @@ func buildConnectionsAddSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient, co
 			if changed(cmd, "bq-project-id") {
 				candidate.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				candidate.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				candidate.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				candidate.SetWorkgroup(workgroup)
 			}
 			return retryOnTransient(cmd, api.CredentialsAPI.ValidateGcpSecretManagerCredentials(ctx).GcpSecretManagerCredentialsValidateIn(*candidate).Execute)
 		},
@@ -5252,9 +5353,23 @@ func buildConnectionsAddSelfHostedAzure(cmd *cobra.Command, api *sdk.APIClient, 
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var sqlWarehouseId string
 	if changed(cmd, "sql-warehouse-id") {
 		sqlWarehouseId, err = flagString(cmd, "sql-warehouse-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
 		if err != nil {
 			return nil, err
 		}
@@ -5269,8 +5384,14 @@ func buildConnectionsAddSelfHostedAzure(cmd *cobra.Command, api *sdk.APIClient, 
 	if changed(cmd, "bq-project-id") {
 		body.SetBqProjectId(bqProjectId)
 	}
+	if changed(cmd, "catalog") {
+		body.SetCatalog(catalog)
+	}
 	if changed(cmd, "sql-warehouse-id") {
 		body.SetSqlWarehouseId(sqlWarehouseId)
+	}
+	if changed(cmd, "workgroup") {
+		body.SetWorkgroup(workgroup)
 	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -5284,8 +5405,14 @@ func buildConnectionsAddSelfHostedAzure(cmd *cobra.Command, api *sdk.APIClient, 
 			if changed(cmd, "bq-project-id") {
 				candidate.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				candidate.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				candidate.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				candidate.SetWorkgroup(workgroup)
 			}
 			return retryOnTransient(cmd, api.CredentialsAPI.ValidateAzureKeyVaultCredentials(ctx).AzureKeyVaultCredentialsValidateIn(*candidate).Execute)
 		},
@@ -5320,6 +5447,13 @@ func buildConnectionsAddSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClient,
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var selfHostedEnvVarKmsKeyId string
 	if changed(cmd, "self-hosted-env-var-kms-key-id") {
 		selfHostedEnvVarKmsKeyId, err = flagString(cmd, "self-hosted-env-var-kms-key-id")
@@ -5334,9 +5468,19 @@ func buildConnectionsAddSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClient,
 			return nil, err
 		}
 	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
+		if err != nil {
+			return nil, err
+		}
+	}
 	body := sdk.NewEnvVarCredentialsIn(connectionType, selfHostedEnvVarEnvVarName)
 	if changed(cmd, "bq-project-id") {
 		body.SetBqProjectId(bqProjectId)
+	}
+	if changed(cmd, "catalog") {
+		body.SetCatalog(catalog)
 	}
 	if changed(cmd, "self-hosted-env-var-kms-key-id") {
 		body.SetKmsKeyId(selfHostedEnvVarKmsKeyId)
@@ -5344,17 +5488,26 @@ func buildConnectionsAddSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClient,
 	if changed(cmd, "sql-warehouse-id") {
 		body.SetSqlWarehouseId(sqlWarehouseId)
 	}
+	if changed(cmd, "workgroup") {
+		body.SetWorkgroup(workgroup)
+	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
 			candidate := sdk.NewEnvVarCredentialsValidateIn(deploymentId, connectionType, selfHostedEnvVarEnvVarName)
 			if changed(cmd, "bq-project-id") {
 				candidate.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				candidate.SetCatalog(catalog)
+			}
 			if changed(cmd, "self-hosted-env-var-kms-key-id") {
 				candidate.SetKmsKeyId(selfHostedEnvVarKmsKeyId)
 			}
 			if changed(cmd, "sql-warehouse-id") {
 				candidate.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				candidate.SetWorkgroup(workgroup)
 			}
 			return retryOnTransient(cmd, api.CredentialsAPI.ValidateEnvVarCredentials(ctx).EnvVarCredentialsValidateIn(*candidate).Execute)
 		},
@@ -5389,9 +5542,23 @@ func buildConnectionsAddSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient, c
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var sqlWarehouseId string
 	if changed(cmd, "sql-warehouse-id") {
 		sqlWarehouseId, err = flagString(cmd, "sql-warehouse-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
 		if err != nil {
 			return nil, err
 		}
@@ -5400,8 +5567,14 @@ func buildConnectionsAddSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient, c
 	if changed(cmd, "bq-project-id") {
 		body.SetBqProjectId(bqProjectId)
 	}
+	if changed(cmd, "catalog") {
+		body.SetCatalog(catalog)
+	}
 	if changed(cmd, "sql-warehouse-id") {
 		body.SetSqlWarehouseId(sqlWarehouseId)
+	}
+	if changed(cmd, "workgroup") {
+		body.SetWorkgroup(workgroup)
 	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -5409,8 +5582,14 @@ func buildConnectionsAddSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient, c
 			if changed(cmd, "bq-project-id") {
 				candidate.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				candidate.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				candidate.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				candidate.SetWorkgroup(workgroup)
 			}
 			return retryOnTransient(cmd, api.CredentialsAPI.ValidateFileCredentials(ctx).FileCredentialsValidateIn(*candidate).Execute)
 		},
@@ -5846,6 +6025,8 @@ func newConnectionsUpdateCmd() *cobra.Command {
 	cmd.Flags().String("self-hosted-file-path", "", "Path of the file on the deployment that holds the connection's credentials.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	registerConnectionsUpdateFlags(cmd)
 	cmd.AddCommand(newConnectionsUpdateSnowflakeCmd())
 	cmd.AddCommand(newConnectionsUpdateBigqueryCmd())
@@ -6890,15 +7071,17 @@ func newConnectionsUpdateGlueCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsUpdate(cmd, args[0], &connectionsUpdateNative{
-				group:   flagGroup{"glue", []string{"assumable-role", "aws-region", "external-id", "ssl-ca-data"}},
+				group:   flagGroup{"glue", []string{"assumable-role", "auth-type", "aws-region", "external-id", "ssl-ca-data"}},
 				storage: "mc_managed",
 				build:   buildConnectionsUpdateGlue,
 			})
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Setting it switches to iam_assume_role. To remove it, set auth_type to iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it to keep the current one. iam removes the stored assumable_role and external_id.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of a CA certificate to check the AWS endpoint's certificate against.")
 	registerConnectionsUpdateFlags(cmd)
 	return cmd
@@ -6912,16 +7095,18 @@ func newConnectionsUpdateAthenaCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsUpdate(cmd, args[0], &connectionsUpdateNative{
-				group:   flagGroup{"athena", []string{"assumable-role", "aws-region", "catalog", "external-id", "workgroup"}},
+				group:   flagGroup{"athena", []string{"assumable-role", "auth-type", "aws-region", "catalog", "external-id", "workgroup"}},
 				storage: "mc_managed",
 				build:   buildConnectionsUpdateAthena,
 			})
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Setting it switches to iam_assume_role. To remove it, set auth_type to iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it to keep the current one. iam removes the stored assumable_role and external_id.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
 	cmd.Flags().String("catalog", "", "Athena data catalog to query. Omit it to use AwsDataCatalog.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Omit it to use the primary workgroup. The role needs permission to start queries in it.")
 	registerConnectionsUpdateFlags(cmd)
 	return cmd
@@ -11120,6 +11305,17 @@ func buildConnectionsUpdateGlue(cmd *cobra.Command, api *sdk.APIClient, currentC
 			return nil, err
 		}
 	}
+	var authType *sdk.AwsAuthType
+	if changed(cmd, "auth-type") {
+		authTypeValue, err := flagString(cmd, "auth-type")
+		if err != nil {
+			return nil, err
+		}
+		authType, err = sdk.NewAwsAuthTypeFromValue(authTypeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
+	}
 	var awsRegion string
 	if changed(cmd, "aws-region") {
 		awsRegion, err = flagString(cmd, "aws-region")
@@ -11151,6 +11347,10 @@ func buildConnectionsUpdateGlue(cmd *cobra.Command, api *sdk.APIClient, currentC
 			patch.SetAssumableRole(assumableRole)
 			check.SetAssumableRole(assumableRole)
 		}
+	}
+	if changed(cmd, "auth-type") {
+		patch.SetAuthType(*authType)
+		check.SetAuthType(*authType)
 	}
 	if changed(cmd, "aws-region") {
 		if awsRegion == "" {
@@ -11200,6 +11400,17 @@ func buildConnectionsUpdateAthena(cmd *cobra.Command, api *sdk.APIClient, curren
 			return nil, err
 		}
 	}
+	var authType *sdk.AwsAuthType
+	if changed(cmd, "auth-type") {
+		authTypeValue, err := flagString(cmd, "auth-type")
+		if err != nil {
+			return nil, err
+		}
+		authType, err = sdk.NewAwsAuthTypeFromValue(authTypeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
+	}
 	var awsRegion string
 	if changed(cmd, "aws-region") {
 		awsRegion, err = flagString(cmd, "aws-region")
@@ -11238,6 +11449,10 @@ func buildConnectionsUpdateAthena(cmd *cobra.Command, api *sdk.APIClient, curren
 			patch.SetAssumableRole(assumableRole)
 			check.SetAssumableRole(assumableRole)
 		}
+	}
+	if changed(cmd, "auth-type") {
+		patch.SetAuthType(*authType)
+		check.SetAuthType(*authType)
 	}
 	if changed(cmd, "aws-region") {
 		if awsRegion == "" {
@@ -11573,6 +11788,13 @@ func buildConnectionsUpdateSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient,
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var selfHostedAwsExternalId string
 	if changed(cmd, "self-hosted-aws-external-id") {
 		selfHostedAwsExternalId, err = flagString(cmd, "self-hosted-aws-external-id")
@@ -11583,6 +11805,13 @@ func buildConnectionsUpdateSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient,
 	var sqlWarehouseId string
 	if changed(cmd, "sql-warehouse-id") {
 		sqlWarehouseId, err = flagString(cmd, "sql-warehouse-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
 		if err != nil {
 			return nil, err
 		}
@@ -11625,6 +11854,15 @@ func buildConnectionsUpdateSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient,
 			check.SetBqProjectId(bqProjectId)
 		}
 	}
+	if changed(cmd, "catalog") {
+		if catalog == "" {
+			patch.SetCatalogNil()
+			check.SetCatalogNil()
+		} else {
+			patch.SetCatalog(catalog)
+			check.SetCatalog(catalog)
+		}
+	}
 	if changed(cmd, "self-hosted-aws-external-id") {
 		if selfHostedAwsExternalId == "" {
 			patch.SetExternalIdNil()
@@ -11641,6 +11879,15 @@ func buildConnectionsUpdateSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient,
 		} else {
 			patch.SetSqlWarehouseId(sqlWarehouseId)
 			check.SetSqlWarehouseId(sqlWarehouseId)
+		}
+	}
+	if changed(cmd, "workgroup") {
+		if workgroup == "" {
+			patch.SetWorkgroupNil()
+			check.SetWorkgroupNil()
+		} else {
+			patch.SetWorkgroup(workgroup)
+			check.SetWorkgroup(workgroup)
 		}
 	}
 	return &connectionsUpdateCredentials{
@@ -11664,6 +11911,13 @@ func buildConnectionsUpdateSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient,
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var selfHostedGcpGcpSecret string
 	if changed(cmd, "self-hosted-gcp-secret") {
 		selfHostedGcpGcpSecret, err = flagString(cmd, "self-hosted-gcp-secret")
@@ -11678,6 +11932,13 @@ func buildConnectionsUpdateSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient,
 			return nil, err
 		}
 	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
+		if err != nil {
+			return nil, err
+		}
+	}
 	patch := sdk.NewGcpSecretManagerCredentialsPatchWithDefaults()
 	check := sdk.NewGcpSecretManagerCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "bq-project-id") {
@@ -11687,6 +11948,15 @@ func buildConnectionsUpdateSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient,
 		} else {
 			patch.SetBqProjectId(bqProjectId)
 			check.SetBqProjectId(bqProjectId)
+		}
+	}
+	if changed(cmd, "catalog") {
+		if catalog == "" {
+			patch.SetCatalogNil()
+			check.SetCatalogNil()
+		} else {
+			patch.SetCatalog(catalog)
+			check.SetCatalog(catalog)
 		}
 	}
 	if changed(cmd, "self-hosted-gcp-secret") {
@@ -11705,6 +11975,15 @@ func buildConnectionsUpdateSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient,
 		} else {
 			patch.SetSqlWarehouseId(sqlWarehouseId)
 			check.SetSqlWarehouseId(sqlWarehouseId)
+		}
+	}
+	if changed(cmd, "workgroup") {
+		if workgroup == "" {
+			patch.SetWorkgroupNil()
+			check.SetWorkgroupNil()
+		} else {
+			patch.SetWorkgroup(workgroup)
+			check.SetWorkgroup(workgroup)
 		}
 	}
 	return &connectionsUpdateCredentials{
@@ -11749,9 +12028,23 @@ func buildConnectionsUpdateSelfHostedAzure(cmd *cobra.Command, api *sdk.APIClien
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var sqlWarehouseId string
 	if changed(cmd, "sql-warehouse-id") {
 		sqlWarehouseId, err = flagString(cmd, "sql-warehouse-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
 		if err != nil {
 			return nil, err
 		}
@@ -11794,6 +12087,15 @@ func buildConnectionsUpdateSelfHostedAzure(cmd *cobra.Command, api *sdk.APIClien
 			check.SetBqProjectId(bqProjectId)
 		}
 	}
+	if changed(cmd, "catalog") {
+		if catalog == "" {
+			patch.SetCatalogNil()
+			check.SetCatalogNil()
+		} else {
+			patch.SetCatalog(catalog)
+			check.SetCatalog(catalog)
+		}
+	}
 	if changed(cmd, "sql-warehouse-id") {
 		if sqlWarehouseId == "" {
 			patch.SetSqlWarehouseIdNil()
@@ -11801,6 +12103,15 @@ func buildConnectionsUpdateSelfHostedAzure(cmd *cobra.Command, api *sdk.APIClien
 		} else {
 			patch.SetSqlWarehouseId(sqlWarehouseId)
 			check.SetSqlWarehouseId(sqlWarehouseId)
+		}
+	}
+	if changed(cmd, "workgroup") {
+		if workgroup == "" {
+			patch.SetWorkgroupNil()
+			check.SetWorkgroupNil()
+		} else {
+			patch.SetWorkgroup(workgroup)
+			check.SetWorkgroup(workgroup)
 		}
 	}
 	return &connectionsUpdateCredentials{
@@ -11820,6 +12131,13 @@ func buildConnectionsUpdateSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClie
 	var bqProjectId string
 	if changed(cmd, "bq-project-id") {
 		bqProjectId, err = flagString(cmd, "bq-project-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
 		if err != nil {
 			return nil, err
 		}
@@ -11845,6 +12163,13 @@ func buildConnectionsUpdateSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClie
 			return nil, err
 		}
 	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
+		if err != nil {
+			return nil, err
+		}
+	}
 	patch := sdk.NewEnvVarCredentialsPatchWithDefaults()
 	check := sdk.NewEnvVarCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "bq-project-id") {
@@ -11854,6 +12179,15 @@ func buildConnectionsUpdateSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClie
 		} else {
 			patch.SetBqProjectId(bqProjectId)
 			check.SetBqProjectId(bqProjectId)
+		}
+	}
+	if changed(cmd, "catalog") {
+		if catalog == "" {
+			patch.SetCatalogNil()
+			check.SetCatalogNil()
+		} else {
+			patch.SetCatalog(catalog)
+			check.SetCatalog(catalog)
 		}
 	}
 	if changed(cmd, "self-hosted-env-var-name") {
@@ -11883,6 +12217,15 @@ func buildConnectionsUpdateSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClie
 			check.SetSqlWarehouseId(sqlWarehouseId)
 		}
 	}
+	if changed(cmd, "workgroup") {
+		if workgroup == "" {
+			patch.SetWorkgroupNil()
+			check.SetWorkgroupNil()
+		} else {
+			patch.SetWorkgroup(workgroup)
+			check.SetWorkgroup(workgroup)
+		}
+	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
 			check.SetDeploymentId(deploymentId)
@@ -11904,6 +12247,13 @@ func buildConnectionsUpdateSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient
 			return nil, err
 		}
 	}
+	var catalog string
+	if changed(cmd, "catalog") {
+		catalog, err = flagString(cmd, "catalog")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var selfHostedFileFilePath string
 	if changed(cmd, "self-hosted-file-path") {
 		selfHostedFileFilePath, err = flagString(cmd, "self-hosted-file-path")
@@ -11918,6 +12268,13 @@ func buildConnectionsUpdateSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient
 			return nil, err
 		}
 	}
+	var workgroup string
+	if changed(cmd, "workgroup") {
+		workgroup, err = flagString(cmd, "workgroup")
+		if err != nil {
+			return nil, err
+		}
+	}
 	patch := sdk.NewFileCredentialsPatchWithDefaults()
 	check := sdk.NewFileCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "bq-project-id") {
@@ -11927,6 +12284,15 @@ func buildConnectionsUpdateSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient
 		} else {
 			patch.SetBqProjectId(bqProjectId)
 			check.SetBqProjectId(bqProjectId)
+		}
+	}
+	if changed(cmd, "catalog") {
+		if catalog == "" {
+			patch.SetCatalogNil()
+			check.SetCatalogNil()
+		} else {
+			patch.SetCatalog(catalog)
+			check.SetCatalog(catalog)
 		}
 	}
 	if changed(cmd, "self-hosted-file-path") {
@@ -11945,6 +12311,15 @@ func buildConnectionsUpdateSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient
 		} else {
 			patch.SetSqlWarehouseId(sqlWarehouseId)
 			check.SetSqlWarehouseId(sqlWarehouseId)
+		}
+	}
+	if changed(cmd, "workgroup") {
+		if workgroup == "" {
+			patch.SetWorkgroupNil()
+			check.SetWorkgroupNil()
+		} else {
+			patch.SetWorkgroup(workgroup)
+			check.SetWorkgroup(workgroup)
 		}
 	}
 	return &connectionsUpdateCredentials{
@@ -12015,7 +12390,7 @@ func runConnectionsUpdate(cmd *cobra.Command, connectionId string, native *conne
 		{"self-hosted-file", []string{"self-hosted-file-path"}},
 	}
 	groupFlags := []string{"self-hosted-aws-assumable-role", "self-hosted-aws-region", "self-hosted-aws-secret", "self-hosted-aws-external-id", "self-hosted-gcp-secret", "self-hosted-azure-akv-secret", "self-hosted-azure-akv-vault-name", "self-hosted-azure-akv-vault-url", "self-hosted-env-var-name", "self-hosted-env-var-kms-key-id", "self-hosted-file-path"}
-	credentialsFlags := []string{"self-hosted-aws-assumable-role", "self-hosted-aws-region", "self-hosted-aws-secret", "self-hosted-aws-external-id", "self-hosted-gcp-secret", "self-hosted-azure-akv-secret", "self-hosted-azure-akv-vault-name", "self-hosted-azure-akv-vault-url", "self-hosted-env-var-name", "self-hosted-env-var-kms-key-id", "self-hosted-file-path", "bq-project-id", "sql-warehouse-id"}
+	credentialsFlags := []string{"self-hosted-aws-assumable-role", "self-hosted-aws-region", "self-hosted-aws-secret", "self-hosted-aws-external-id", "self-hosted-gcp-secret", "self-hosted-azure-akv-secret", "self-hosted-azure-akv-vault-name", "self-hosted-azure-akv-vault-url", "self-hosted-env-var-name", "self-hosted-env-var-kms-key-id", "self-hosted-file-path", "bq-project-id", "sql-warehouse-id", "catalog", "workgroup"}
 	if native != nil {
 		groups = []flagGroup{native.group}
 		groupFlags = native.group.flags

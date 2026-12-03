@@ -118,7 +118,7 @@ func newCredentialsCreateAthenaCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "athena",
 		Short: "Create Athena credentials",
-		Long:  "Store the IAM role Monte Carlo assumes to run Athena queries.\n\nAthena needs no secret. Create the credentials first, then create a connection that\nreferences them on a `data-lake` warehouse. Nothing is checked against AWS here.\n\nAn account holds a limited number of credentials. Past that, the create is refused.",
+		Long:  "Store how Monte Carlo runs your Athena queries.\n\nMonte Carlo assumes `assumable_role`, or with `auth_type` `iam` uses your collection\nagent's own AWS role. `iam` needs a deployment with an AWS collection agent.\nAthena needs no secret. Create the credentials first, then create a connection that\nreferences them on a `data-lake` warehouse. Nothing is checked against AWS here.\n\nAn account holds a limited number of credentials. Past that, the create is refused.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -126,11 +126,25 @@ func newCredentialsCreateAthenaCmd() *cobra.Command {
 				return err
 			}
 			req := api.CredentialsAPI.CreateAthenaCredentials(ctx)
-			assumableRole, err := flagString(cmd, "assumable-role")
-			if err != nil {
-				return err
+			body := sdk.NewAthenaCredentialsIn()
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
 			}
-			body := sdk.NewAthenaCredentialsIn(assumableRole)
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
 				if err != nil {
@@ -164,14 +178,15 @@ func newCredentialsCreateAthenaCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "aws_region", "catalog", "workgroup")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "auth_type", "aws_region", "catalog", "workgroup")
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
-	_ = cmd.MarkFlagRequired("assumable-role")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Required with iam_assume_role, and refused with iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it for iam_assume_role.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
 	cmd.Flags().String("catalog", "", "Athena data catalog to query. Omit it to use AwsDataCatalog.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Omit it to use the primary workgroup. The role needs permission to start queries in it.")
 	return cmd
 }
@@ -218,6 +233,13 @@ func newCredentialsCreateAwsSecretsManagerCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "external-id") {
 				externalId, err := flagString(cmd, "external-id")
 				if err != nil {
@@ -232,12 +254,19 @@ func newCredentialsCreateAwsSecretsManagerCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.AwsSecretsManagerCredentialsIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "aws_secret", "aws_region", "assumable_role", "external_id")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "aws_secret", "aws_region", "assumable_role", "external_id")
 		},
 	}
 	cmd.Flags().String("connection-type", "", "The connection type the credentials are for, such as snowflake or bigquery, or one of your custom connector types. Fixed once created.")
@@ -247,8 +276,10 @@ func newCredentialsCreateAwsSecretsManagerCmd() *cobra.Command {
 	cmd.Flags().String("assumable-role", "", "ARN of a role the deployment assumes to read the secret. Omit it to read as itself.")
 	cmd.Flags().String("aws-region", "", "AWS region of the secret. Omit it to use the deployment's own region.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("external-id", "", "External id the assumed role's trust policy requires, if it requires one.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -414,6 +445,13 @@ func newCredentialsCreateAzureKeyVaultCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
@@ -421,12 +459,19 @@ func newCredentialsCreateAzureKeyVaultCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.AzureKeyVaultCredentialsIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "akv_secret", "akv_vault_name", "akv_vault_url")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "akv_secret", "akv_vault_name", "akv_vault_url")
 		},
 	}
 	cmd.Flags().String("connection-type", "", "The connection type the credentials are for, such as snowflake or bigquery, or one of your custom connector types. Fixed once created.")
@@ -436,7 +481,9 @@ func newCredentialsCreateAzureKeyVaultCmd() *cobra.Command {
 	cmd.Flags().String("akv-vault-name", "", "Name of the key vault. Send this, akv_vault_url, or both.")
 	cmd.Flags().String("akv-vault-url", "", "URL of the key vault. Send this, akv_vault_name, or both.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -985,6 +1032,13 @@ func newCredentialsCreateEnvVarCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "kms-key-id") {
 				kmsKeyId, err := flagString(cmd, "kms-key-id")
 				if err != nil {
@@ -999,12 +1053,19 @@ func newCredentialsCreateEnvVarCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.EnvVarCredentialsIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "env_var_name", "kms_key_id")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "env_var_name", "kms_key_id")
 		},
 	}
 	cmd.Flags().String("connection-type", "", "The connection type the credentials are for, such as snowflake or bigquery, or one of your custom connector types. Fixed once created.")
@@ -1012,8 +1073,10 @@ func newCredentialsCreateEnvVarCmd() *cobra.Command {
 	cmd.Flags().String("env-var-name", "", "Name of the environment variable on the deployment that holds the connection's credentials. Must start with MCD_.")
 	_ = cmd.MarkFlagRequired("env-var-name")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("kms-key-id", "", "AWS KMS key the variable's value is encrypted with. Omit it for a value stored in the clear.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -1045,6 +1108,13 @@ func newCredentialsCreateFileCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
@@ -1052,12 +1122,19 @@ func newCredentialsCreateFileCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.FileCredentialsIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "file_path")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "file_path")
 		},
 	}
 	cmd.Flags().String("connection-type", "", "The connection type the credentials are for, such as snowflake or bigquery, or one of your custom connector types. Fixed once created.")
@@ -1065,7 +1142,9 @@ func newCredentialsCreateFileCmd() *cobra.Command {
 	cmd.Flags().String("file-path", "", "Path of the file on the deployment that holds the connection's credentials.")
 	_ = cmd.MarkFlagRequired("file-path")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -1192,6 +1271,13 @@ func newCredentialsCreateGcpSecretManagerCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
@@ -1199,12 +1285,19 @@ func newCredentialsCreateGcpSecretManagerCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.GcpSecretManagerCredentialsIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "gcp_secret")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "gcp_secret")
 		},
 	}
 	cmd.Flags().String("connection-type", "", "The connection type the credentials are for, such as snowflake or bigquery, or one of your custom connector types. Fixed once created.")
@@ -1212,7 +1305,9 @@ func newCredentialsCreateGcpSecretManagerCmd() *cobra.Command {
 	cmd.Flags().String("gcp-secret", "", "Name of the GCP Secret Manager secret holding the connection's credentials.")
 	_ = cmd.MarkFlagRequired("gcp-secret")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -1220,7 +1315,7 @@ func newCredentialsCreateGlueCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "glue",
 		Short: "Create Glue credentials",
-		Long:  "Store the IAM role Monte Carlo assumes to read your Glue catalog.\n\nGlue needs no secret. Create the credentials first, then create a connection that\nreferences them on a `data-lake` warehouse. Nothing is checked against AWS here.\n\nAn account holds a limited number of credentials. Past that, the create is refused.",
+		Long:  "Store how Monte Carlo reads your Glue catalog.\n\nMonte Carlo assumes `assumable_role`, or with `auth_type` `iam` uses your collection\nagent's own AWS role. `iam` needs a deployment with an AWS collection agent.\nGlue needs no secret. Create the credentials first, then create a connection that\nreferences them on a `data-lake` warehouse. Nothing is checked against AWS here.\n\nAn account holds a limited number of credentials. Past that, the create is refused.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -1228,11 +1323,25 @@ func newCredentialsCreateGlueCmd() *cobra.Command {
 				return err
 			}
 			req := api.CredentialsAPI.CreateGlueCredentials(ctx)
-			assumableRole, err := flagString(cmd, "assumable-role")
-			if err != nil {
-				return err
+			body := sdk.NewGlueCredentialsIn()
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
 			}
-			body := sdk.NewGlueCredentialsIn(assumableRole)
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
 				if err != nil {
@@ -1259,13 +1368,14 @@ func newCredentialsCreateGlueCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "aws_region", "ssl_ca_data")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "auth_type", "aws_region", "ssl_ca_data")
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
-	_ = cmd.MarkFlagRequired("assumable-role")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Required with iam_assume_role, and refused with iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it for iam_assume_role.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of a CA certificate to check the AWS endpoint's certificate against.")
 	return cmd
 }
@@ -4739,7 +4849,7 @@ func newCredentialsGetAthenaCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "aws_region", "catalog", "workgroup")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "auth_type", "aws_region", "catalog", "workgroup")
 		},
 	}
 	return cmd
@@ -4761,7 +4871,7 @@ func newCredentialsGetAwsSecretsManagerCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "aws_secret", "aws_region", "assumable_role", "external_id")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "aws_secret", "aws_region", "assumable_role", "external_id")
 		},
 	}
 	return cmd
@@ -4827,7 +4937,7 @@ func newCredentialsGetAzureKeyVaultCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "akv_secret", "akv_vault_name", "akv_vault_url")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "akv_secret", "akv_vault_name", "akv_vault_url")
 		},
 	}
 	return cmd
@@ -5025,7 +5135,7 @@ func newCredentialsGetEnvVarCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "env_var_name", "kms_key_id")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "env_var_name", "kms_key_id")
 		},
 	}
 	return cmd
@@ -5047,7 +5157,7 @@ func newCredentialsGetFileCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "file_path")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "file_path")
 		},
 	}
 	return cmd
@@ -5113,7 +5223,7 @@ func newCredentialsGetGcpSecretManagerCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "gcp_secret")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "gcp_secret")
 		},
 	}
 	return cmd
@@ -5135,7 +5245,7 @@ func newCredentialsGetGlueCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "aws_region", "ssl_ca_data")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "auth_type", "aws_region", "ssl_ca_data")
 		},
 	}
 	return cmd
@@ -5920,6 +6030,17 @@ func newCredentialsUpdateAthenaCmd() *cobra.Command {
 				}
 				body.SetAssumableRole(assumableRole)
 			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
 				if err != nil {
@@ -5953,13 +6074,15 @@ func newCredentialsUpdateAthenaCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "aws_region", "catalog", "workgroup")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "auth_type", "aws_region", "catalog", "workgroup")
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Setting it switches to iam_assume_role. To remove it, set auth_type to iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it to keep the current one. iam removes the stored assumable_role and external_id.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
 	cmd.Flags().String("catalog", "", "Athena data catalog to query. Omit it to use AwsDataCatalog.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Omit it to use the primary workgroup. The role needs permission to start queries in it.")
 	return cmd
 }
@@ -6005,6 +6128,13 @@ func newCredentialsUpdateAwsSecretsManagerCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "external-id") {
 				externalId, err := flagString(cmd, "external-id")
 				if err != nil {
@@ -6019,20 +6149,29 @@ func newCredentialsUpdateAwsSecretsManagerCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.AwsSecretsManagerCredentialsPatch(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "aws_secret", "aws_region", "assumable_role", "external_id")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "aws_secret", "aws_region", "assumable_role", "external_id")
 		},
 	}
 	cmd.Flags().String("assumable-role", "", "ARN of a role the deployment assumes to read the secret. Omit it to read as itself.")
 	cmd.Flags().String("aws-region", "", "AWS region of the secret. Omit it to use the deployment's own region.")
 	cmd.Flags().String("aws-secret", "", "Name or ARN of the AWS Secrets Manager secret holding the connection's credentials.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("external-id", "", "External id the assumed role's trust policy requires, if it requires one.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -6215,6 +6354,13 @@ func newCredentialsUpdateAzureKeyVaultCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
@@ -6222,19 +6368,28 @@ func newCredentialsUpdateAzureKeyVaultCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.AzureKeyVaultCredentialsPatch(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "akv_secret", "akv_vault_name", "akv_vault_url")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "akv_secret", "akv_vault_name", "akv_vault_url")
 		},
 	}
 	cmd.Flags().String("akv-secret", "", "Name of the Azure Key Vault secret holding the connection's credentials.")
 	cmd.Flags().String("akv-vault-name", "", "Name of the key vault. Send this, akv_vault_url, or both.")
 	cmd.Flags().String("akv-vault-url", "", "URL of the key vault. Send this, akv_vault_name, or both.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -6813,6 +6968,13 @@ func newCredentialsUpdateEnvVarCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "env-var-name") {
 				envVarName, err := flagString(cmd, "env-var-name")
 				if err != nil {
@@ -6834,18 +6996,27 @@ func newCredentialsUpdateEnvVarCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.EnvVarCredentialsPatch(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "env_var_name", "kms_key_id")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "env_var_name", "kms_key_id")
 		},
 	}
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("env-var-name", "", "Name of the environment variable on the deployment that holds the connection's credentials. Must start with MCD_.")
 	cmd.Flags().String("kms-key-id", "", "AWS KMS key the variable's value is encrypted with. Omit it for a value stored in the clear.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -6869,6 +7040,13 @@ func newCredentialsUpdateFileCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "file-path") {
 				filePath, err := flagString(cmd, "file-path")
 				if err != nil {
@@ -6883,17 +7061,26 @@ func newCredentialsUpdateFileCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.FileCredentialsPatch(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "file_path")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "file_path")
 		},
 	}
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("file-path", "", "Path of the file on the deployment that holds the connection's credentials.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -7016,6 +7203,13 @@ func newCredentialsUpdateGcpSecretManagerCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "gcp-secret") {
 				gcpSecret, err := flagString(cmd, "gcp-secret")
 				if err != nil {
@@ -7030,17 +7224,26 @@ func newCredentialsUpdateGcpSecretManagerCmd() *cobra.Command {
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
 			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
+			}
 			req = req.GcpSecretManagerCredentialsPatch(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "gcp_secret")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "bq_project_id", "sql_warehouse_id", "catalog", "workgroup", "gcp_secret")
 		},
 	}
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("gcp-secret", "", "Name of the GCP Secret Manager secret holding the connection's credentials.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	return cmd
 }
 
@@ -7063,6 +7266,17 @@ func newCredentialsUpdateGlueCmd() *cobra.Command {
 					return err
 				}
 				body.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
 			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
@@ -7090,12 +7304,14 @@ func newCredentialsUpdateGlueCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "aws_region", "ssl_ca_data")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "assumable_role", "external_id", "auth_type", "aws_region", "ssl_ca_data")
 		},
 	}
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Setting it switches to iam_assume_role. To remove it, set auth_type to iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it to keep the current one. iam removes the stored assumable_role and external_id.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of a CA certificate to check the AWS endpoint's certificate against.")
 	return cmd
 }
@@ -9491,11 +9707,25 @@ func newCredentialsValidateAthenaCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			assumableRole, err := flagString(cmd, "assumable-role")
-			if err != nil {
-				return err
+			body := sdk.NewAthenaCredentialsValidateIn(deploymentId)
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
 			}
-			body := sdk.NewAthenaCredentialsValidateIn(deploymentId, assumableRole)
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
 				if err != nil {
@@ -9564,11 +9794,12 @@ func newCredentialsValidateAthenaCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
-	_ = cmd.MarkFlagRequired("assumable-role")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Required with iam_assume_role, and refused with iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it for iam_assume_role.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
 	cmd.Flags().String("catalog", "", "Athena data catalog to query. Omit it to use AwsDataCatalog.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Omit it to use the primary workgroup. The role needs permission to start queries in it.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
@@ -9597,6 +9828,17 @@ func newCredentialsValidateAthenaChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
 			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
@@ -9666,10 +9908,12 @@ func newCredentialsValidateAthenaChangeCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Setting it switches to iam_assume_role. To remove it, set auth_type to iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it to keep the current one. iam removes the stored assumable_role and external_id.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
 	cmd.Flags().String("catalog", "", "Athena data catalog to query. Omit it to use AwsDataCatalog.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Omit it to use the primary workgroup. The role needs permission to start queries in it.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
@@ -9721,6 +9965,13 @@ func newCredentialsValidateAwsSecretsManagerCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "external-id") {
 				externalId, err := flagString(cmd, "external-id")
 				if err != nil {
@@ -9734,6 +9985,13 @@ func newCredentialsValidateAwsSecretsManagerCmd() *cobra.Command {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.AwsSecretsManagerCredentialsValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -9782,8 +10040,10 @@ func newCredentialsValidateAwsSecretsManagerCmd() *cobra.Command {
 	cmd.Flags().String("assumable-role", "", "ARN of a role the deployment assumes to read the secret. Omit it to read as itself.")
 	cmd.Flags().String("aws-region", "", "AWS region of the secret. Omit it to use the deployment's own region.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("external-id", "", "External id the assumed role's trust policy requires, if it requires one.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -9833,6 +10093,13 @@ func newCredentialsValidateAwsSecretsManagerChangeCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "external-id") {
 				externalId, err := flagString(cmd, "external-id")
 				if err != nil {
@@ -9846,6 +10113,13 @@ func newCredentialsValidateAwsSecretsManagerChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.AwsSecretsManagerCredentialsChangeValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -9891,8 +10165,10 @@ func newCredentialsValidateAwsSecretsManagerChangeCmd() *cobra.Command {
 	cmd.Flags().String("aws-region", "", "AWS region of the secret. Omit it to use the deployment's own region.")
 	cmd.Flags().String("aws-secret", "", "Name or ARN of the AWS Secrets Manager secret holding the connection's credentials.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("external-id", "", "External id the assumed role's trust policy requires, if it requires one.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -10349,12 +10625,26 @@ func newCredentialsValidateAzureKeyVaultCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.AzureKeyVaultCredentialsValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -10403,7 +10693,9 @@ func newCredentialsValidateAzureKeyVaultCmd() *cobra.Command {
 	cmd.Flags().String("akv-vault-name", "", "Name of the key vault. Send this, akv_vault_url, or both.")
 	cmd.Flags().String("akv-vault-url", "", "URL of the key vault. Send this, akv_vault_name, or both.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -10453,12 +10745,26 @@ func newCredentialsValidateAzureKeyVaultChangeCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.AzureKeyVaultCredentialsChangeValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -10504,7 +10810,9 @@ func newCredentialsValidateAzureKeyVaultChangeCmd() *cobra.Command {
 	cmd.Flags().String("akv-vault-name", "", "Name of the key vault. Send this, akv_vault_url, or both.")
 	cmd.Flags().String("akv-vault-url", "", "URL of the key vault. Send this, akv_vault_name, or both.")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -12205,6 +12513,13 @@ func newCredentialsValidateEnvVarCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "kms-key-id") {
 				kmsKeyId, err := flagString(cmd, "kms-key-id")
 				if err != nil {
@@ -12218,6 +12533,13 @@ func newCredentialsValidateEnvVarCmd() *cobra.Command {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.EnvVarCredentialsValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -12264,8 +12586,10 @@ func newCredentialsValidateEnvVarCmd() *cobra.Command {
 	cmd.Flags().String("env-var-name", "", "Name of the environment variable on the deployment that holds the connection's credentials. Must start with MCD_.")
 	_ = cmd.MarkFlagRequired("env-var-name")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("kms-key-id", "", "AWS KMS key the variable's value is encrypted with. Omit it for a value stored in the clear.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -12294,6 +12618,13 @@ func newCredentialsValidateEnvVarChangeCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "env-var-name") {
 				envVarName, err := flagString(cmd, "env-var-name")
 				if err != nil {
@@ -12314,6 +12645,13 @@ func newCredentialsValidateEnvVarChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.EnvVarCredentialsChangeValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -12356,9 +12694,11 @@ func newCredentialsValidateEnvVarChangeCmd() *cobra.Command {
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("env-var-name", "", "Name of the environment variable on the deployment that holds the connection's credentials. Must start with MCD_.")
 	cmd.Flags().String("kms-key-id", "", "AWS KMS key the variable's value is encrypted with. Omit it for a value stored in the clear.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -12395,12 +12735,26 @@ func newCredentialsValidateFileCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.FileCredentialsValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -12447,7 +12801,9 @@ func newCredentialsValidateFileCmd() *cobra.Command {
 	cmd.Flags().String("file-path", "", "Path of the file on the deployment that holds the connection's credentials.")
 	_ = cmd.MarkFlagRequired("file-path")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -12476,6 +12832,13 @@ func newCredentialsValidateFileChangeCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "file-path") {
 				filePath, err := flagString(cmd, "file-path")
 				if err != nil {
@@ -12489,6 +12852,13 @@ func newCredentialsValidateFileChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.FileCredentialsChangeValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -12531,8 +12901,10 @@ func newCredentialsValidateFileChangeCmd() *cobra.Command {
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("file-path", "", "Path of the file on the deployment that holds the connection's credentials.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -12911,12 +13283,26 @@ func newCredentialsValidateGcpSecretManagerCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "sql-warehouse-id") {
 				sqlWarehouseId, err := flagString(cmd, "sql-warehouse-id")
 				if err != nil {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.GcpSecretManagerCredentialsValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -12963,7 +13349,9 @@ func newCredentialsValidateGcpSecretManagerCmd() *cobra.Command {
 	cmd.Flags().String("gcp-secret", "", "Name of the GCP Secret Manager secret holding the connection's credentials.")
 	_ = cmd.MarkFlagRequired("gcp-secret")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -12992,6 +13380,13 @@ func newCredentialsValidateGcpSecretManagerChangeCmd() *cobra.Command {
 				}
 				body.SetBqProjectId(bqProjectId)
 			}
+			if changed(cmd, "catalog") {
+				catalog, err := flagString(cmd, "catalog")
+				if err != nil {
+					return err
+				}
+				body.SetCatalog(catalog)
+			}
 			if changed(cmd, "gcp-secret") {
 				gcpSecret, err := flagString(cmd, "gcp-secret")
 				if err != nil {
@@ -13005,6 +13400,13 @@ func newCredentialsValidateGcpSecretManagerChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetSqlWarehouseId(sqlWarehouseId)
+			}
+			if changed(cmd, "workgroup") {
+				workgroup, err := flagString(cmd, "workgroup")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroup(workgroup)
 			}
 			req = req.GcpSecretManagerCredentialsChangeValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -13047,8 +13449,10 @@ func newCredentialsValidateGcpSecretManagerChangeCmd() *cobra.Command {
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
 	cmd.Flags().String("bq-project-id", "", "BigQuery project the connection reads from. Only for a BigQuery connection.")
+	cmd.Flags().String("catalog", "", "Data catalog to query, for an athena or presto connection. Omit it to use the default, AwsDataCatalog for Athena.")
 	cmd.Flags().String("gcp-secret", "", "Name of the GCP Secret Manager secret holding the connection's credentials.")
 	cmd.Flags().String("sql-warehouse-id", "", "Databricks SQL warehouse the connection runs queries on. Required for a databricks-sql-warehouse or databricks-metastore-sql-warehouse connection.")
+	cmd.Flags().String("workgroup", "", "Athena workgroup to run queries in. Only for an athena connection. Omit it to use the primary workgroup.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -13069,11 +13473,25 @@ func newCredentialsValidateGlueCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			assumableRole, err := flagString(cmd, "assumable-role")
-			if err != nil {
-				return err
+			body := sdk.NewGlueCredentialsValidateIn(deploymentId)
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
 			}
-			body := sdk.NewGlueCredentialsValidateIn(deploymentId, assumableRole)
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
 				if err != nil {
@@ -13135,10 +13553,11 @@ func newCredentialsValidateGlueCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
-	_ = cmd.MarkFlagRequired("assumable-role")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Required with iam_assume_role, and refused with iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it for iam_assume_role.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of a CA certificate to check the AWS endpoint's certificate against.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
@@ -13167,6 +13586,17 @@ func newCredentialsValidateGlueChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewAwsAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
 			}
 			if changed(cmd, "aws-region") {
 				awsRegion, err := flagString(cmd, "aws-region")
@@ -13229,9 +13659,11 @@ func newCredentialsValidateGlueChangeCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
-	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes.")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account that the deployment assumes. Setting it switches to iam_assume_role. To remove it, set auth_type to iam.")
+	cmd.Flags().String("auth-type", "", "How the deployment authenticates to AWS. iam_assume_role, the default, assumes assumable_role. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. Omit it to keep the current one. iam removes the stored assumable_role and external_id.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedAwsAuthTypeEnumValues))
 	cmd.Flags().String("aws-region", "", "AWS region to call. Omit it to use the deployment's own region.")
-	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. It is not the deployment's aws_external_id. Refused with iam.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of a CA certificate to check the AWS endpoint's certificate against.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd

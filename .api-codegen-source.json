@@ -1,9 +1,9 @@
 {
-  "api_codegen_commit": "d5df4b8a3166a40f6709241efe871c399e59aae7",
-  "api_codegen_run_id": 47107942813,
-  "generated_at": "2026-12-03T12:42:44Z",
-  "mc_sdk_go_commit": "b94157f96ca8da9c07036df440d08f1a492516ee",
-  "monolith_commit": "07ba689ac13bbeabb1360dc489593e4e74f2e820",
-  "monolith_run_id": 47106415753,
-  "exported_at": "2026-12-03T12:32:47Z"
+  "api_codegen_commit": "56c397ae63b1a741411e94ecac03904fe0366931",
+  "api_codegen_run_id": 47123280153,
+  "generated_at": "2026-12-03T14:10:08Z",
+  "mc_sdk_go_commit": "d772ed60068f6132768cd4beb06a58333835ccdf",
+  "monolith_commit": "e0b6d0637249e7530e92cd7f1f71bf3e48dfbe52",
+  "monolith_run_id": 47121666135,
+  "exported_at": "2026-12-03T14:01:27Z"
 }
