@@ -170,7 +170,7 @@ func newAccountAnalyticsQueryCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "columns", "rows", "data_as_of", "truncated", "limit", "rows_returned", "total_rows", "warnings")
+			return render(cmd, out, "columns", "rows", "data_as_of", "next_data_as_of", "truncated", "limit", "rows_returned", "total_rows", "warnings")
 		},
 	}
 	cmd.Flags().StringSlice("metrics", nil, "Metric names from the catalog.")
