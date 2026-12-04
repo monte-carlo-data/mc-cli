@@ -2551,12 +2551,9 @@ func newCredentialsCreateRedshiftCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "redshift",
 		Short: "Create Redshift credentials",
-		Long:  "Store a Redshift login for connections to use.\n\nMonte Carlo keeps the password and returns everything else. Create the credentials first,\nthen create a connection that references them. Nothing is checked against Redshift here.\n\nSend `ssl_ca_data` to check the server against your own CA, or `ssl_disabled` to connect\nwithout TLS. The two cannot be combined. An account holds a limited number of credentials;\npast that the create is refused.",
+		Long:  "Store a Redshift login for connections to use.\n\nMonte Carlo keeps the password and returns everything else. Create the credentials first,\nthen create a connection that references them. Nothing is checked against Redshift here.\n\n`auth_type` picks how Monte Carlo signs in. `password`, the default, takes `user` and\n`password`. `iam` uses the collection agent's own AWS role, and a connection on a deployment\nwithout an AWS collection agent is refused. `iam_assume_role` assumes `assumable_role`\nfirst. Neither IAM mode takes a password, and `user` is optional with both.\n\nSend `ssl_ca_data` to check the server against your own CA, or `ssl_disabled` to connect\nwithout TLS. The two cannot be combined. An account holds a limited number of credentials;\npast that the create is refused.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-				return err
-			}
 			api, ctx, err := apiClient(cmd)
 			if err != nil {
 				return err
@@ -2570,19 +2567,57 @@ func newCredentialsCreateRedshiftCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			user, err := flagString(cmd, "user")
-			if err != nil {
-				return err
-			}
-			password, err := flagSecret(cmd, "password")
-			if err != nil {
-				return err
-			}
 			dbName, err := flagString(cmd, "db-name")
 			if err != nil {
 				return err
 			}
-			body := sdk.NewRedshiftCredentialsIn(host, port, user, password, dbName)
+			body := sdk.NewRedshiftCredentialsIn(host, port, dbName)
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewRedshiftAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
+			if changed(cmd, "aws-region") {
+				awsRegion, err := flagString(cmd, "aws-region")
+				if err != nil {
+					return err
+				}
+				body.SetAwsRegion(awsRegion)
+			}
+			if changed(cmd, "cluster-identifier") {
+				clusterIdentifier, err := flagString(cmd, "cluster-identifier")
+				if err != nil {
+					return err
+				}
+				body.SetClusterIdentifier(clusterIdentifier)
+			}
+			if changed(cmd, "external-id") {
+				externalId, err := flagString(cmd, "external-id")
+				if err != nil {
+					return err
+				}
+				body.SetExternalId(externalId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				password, err := flagSecret(cmd, "password")
+				if err != nil {
+					return err
+				}
+				body.SetPassword(password)
+			}
 			if changed(cmd, "ssl-ca-data") {
 				sslCaData, err := flagString(cmd, "ssl-ca-data")
 				if err != nil {
@@ -2618,29 +2653,49 @@ func newCredentialsCreateRedshiftCmd() *cobra.Command {
 				}
 				body.SetSslVerifyIdentity(sslVerifyIdentity)
 			}
+			if changed(cmd, "user") {
+				user, err := flagString(cmd, "user")
+				if err != nil {
+					return err
+				}
+				body.SetUser(user)
+			}
+			if changed(cmd, "workgroup-name") {
+				workgroupName, err := flagString(cmd, "workgroup-name")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroupName(workgroupName)
+			}
 			req = req.RedshiftCredentialsIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "auth_type", "assumable_role", "external_id", "aws_region", "cluster_identifier", "workgroup_name")
 		},
 	}
 	cmd.Flags().String("host", "", "Hostname of the database endpoint.")
 	_ = cmd.MarkFlagRequired("host")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	_ = cmd.MarkFlagRequired("port")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
-	_ = cmd.MarkFlagRequired("user")
-	cmd.Flags().String("password", "", "Password of the database user. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Redshift database to connect to.")
 	_ = cmd.MarkFlagRequired("db-name")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account to assume. Required with iam_assume_role, and refused with password and iam.")
+	cmd.Flags().String("auth-type", "", "How Monte Carlo signs in. password uses user and password. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. iam_assume_role assumes assumable_role first. Omit it for password.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedRedshiftAuthTypeEnumValues))
+	cmd.Flags().String("aws-region", "", "AWS region of the cluster or workgroup, for an IAM mode. Omit it to derive it from host. Refused with password.")
+	cmd.Flags().String("cluster-identifier", "", "Provisioned cluster identifier, for an IAM mode. Omit it to derive it from host. Cannot be combined with workgroup_name. Refused with password.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. Only with iam_assume_role, and refused with password and iam.")
+	cmd.Flags().String("password", "", "Password of the database user. Required with password, and refused otherwise. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of the CA certificate the server's certificate is checked against.")
 	cmd.Flags().Bool("ssl-disabled", false, "Connect without TLS.")
 	cmd.Flags().Bool("ssl-skip-cert-verification", false, "Encrypt the connection without checking the server's certificate.")
 	cmd.Flags().Bool("ssl-verify-cert", false, "Check the server's certificate against the CA.")
 	cmd.Flags().Bool("ssl-verify-identity", false, "Check the certificate and that it names the host.")
+	cmd.Flags().String("user", "", "Database user Monte Carlo signs in as. Required with password. Optional with iam and iam_assume_role: without one, Monte Carlo signs in as the IAM identity.")
+	cmd.Flags().String("workgroup-name", "", "Redshift Serverless workgroup name, for an IAM mode. Omit it to derive it from host. Cannot be combined with cluster_identifier. Refused with password.")
 	return cmd
 }
 
@@ -5619,7 +5674,7 @@ func newCredentialsGetRedshiftCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "auth_type", "assumable_role", "external_id", "aws_region", "cluster_identifier", "workgroup_name")
 		},
 	}
 	return cmd
@@ -8571,7 +8626,7 @@ func newCredentialsUpdateRedshiftCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "redshift <credentials_id>",
 		Short: "Update Redshift credentials",
-		Long:  "Change Redshift credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to\nchange: a field left out is unchanged, an `ssl_*` field set to null is cleared, and\n`password` set to null is unchanged. Sending an empty body returns the credentials as they\nare.",
+		Long:  "Change Redshift credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to\nchange: a field left out is unchanged, an `ssl_*` or IAM field set to null is cleared, and\n`password` set to null is unchanged. Sending an empty body returns the credentials as they\nare.\n\nChanging `auth_type` removes the old mode's fields the change does not send. Moving to\n`iam` is refused while a connection using the credentials runs on a deployment without an\nAWS collection agent.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -8580,12 +8635,51 @@ func newCredentialsUpdateRedshiftCmd() *cobra.Command {
 			}
 			req := api.CredentialsAPI.UpdateRedshiftCredentials(ctx, args[0])
 			body := sdk.NewRedshiftCredentialsPatch()
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewRedshiftAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
+			if changed(cmd, "aws-region") {
+				awsRegion, err := flagString(cmd, "aws-region")
+				if err != nil {
+					return err
+				}
+				body.SetAwsRegion(awsRegion)
+			}
+			if changed(cmd, "cluster-identifier") {
+				clusterIdentifier, err := flagString(cmd, "cluster-identifier")
+				if err != nil {
+					return err
+				}
+				body.SetClusterIdentifier(clusterIdentifier)
+			}
 			if changed(cmd, "db-name") {
 				dbName, err := flagString(cmd, "db-name")
 				if err != nil {
 					return err
 				}
 				body.SetDbName(dbName)
+			}
+			if changed(cmd, "external-id") {
+				externalId, err := flagString(cmd, "external-id")
+				if err != nil {
+					return err
+				}
+				body.SetExternalId(externalId)
 			}
 			if changed(cmd, "host") {
 				host, err := flagString(cmd, "host")
@@ -8650,17 +8744,30 @@ func newCredentialsUpdateRedshiftCmd() *cobra.Command {
 				}
 				body.SetUser(user)
 			}
+			if changed(cmd, "workgroup-name") {
+				workgroupName, err := flagString(cmd, "workgroup-name")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroupName(workgroupName)
+			}
 			req = req.RedshiftCredentialsPatch(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "auth_type", "assumable_role", "external_id", "aws_region", "cluster_identifier", "workgroup_name")
 		},
 	}
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account to assume. Required with iam_assume_role, and refused with password and iam.")
+	cmd.Flags().String("auth-type", "", "How Monte Carlo signs in. password uses user and password. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. iam_assume_role assumes assumable_role first. Omit it, or send null, to keep the current one.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedRedshiftAuthTypeEnumValues))
+	cmd.Flags().String("aws-region", "", "AWS region of the cluster or workgroup, for an IAM mode. Omit it to derive it from host. Refused with password.")
+	cmd.Flags().String("cluster-identifier", "", "Provisioned cluster identifier, for an IAM mode. Omit it to derive it from host. Cannot be combined with workgroup_name. Refused with password.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. Only with iam_assume_role, and refused with password and iam.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
-	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().String("password", "", "New password of the database user. Only with password. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of the CA certificate the server's certificate is checked against.")
@@ -8668,7 +8775,8 @@ func newCredentialsUpdateRedshiftCmd() *cobra.Command {
 	cmd.Flags().Bool("ssl-skip-cert-verification", false, "Encrypt the connection without checking the server's certificate.")
 	cmd.Flags().Bool("ssl-verify-cert", false, "Check the server's certificate against the CA.")
 	cmd.Flags().Bool("ssl-verify-identity", false, "Check the certificate and that it names the host.")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
+	cmd.Flags().String("user", "", "Database user Monte Carlo signs in as. Required with password. Optional with iam and iam_assume_role: without one, Monte Carlo signs in as the IAM identity.")
+	cmd.Flags().String("workgroup-name", "", "Redshift Serverless workgroup name, for an IAM mode. Omit it to derive it from host. Cannot be combined with cluster_identifier. Refused with password.")
 	return cmd
 }
 
@@ -16416,9 +16524,6 @@ func newCredentialsValidateRedshiftCmd() *cobra.Command {
 		Long:  "Check a candidate Redshift login against Redshift.\n\nNo credentials are created. Send the values you would create the credentials with, and a\ndeployment to run them from, and the checks run against your Redshift database.\n\nThe response is the run as it starts, and `Location` names where to read it. Poll that\nuntil the run's status is `completed`; each validation carries its own verdict.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-				return err
-			}
 			api, ctx, err := apiClient(cmd)
 			if err != nil {
 				return err
@@ -16436,19 +16541,57 @@ func newCredentialsValidateRedshiftCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			user, err := flagString(cmd, "user")
-			if err != nil {
-				return err
-			}
-			password, err := flagSecret(cmd, "password")
-			if err != nil {
-				return err
-			}
 			dbName, err := flagString(cmd, "db-name")
 			if err != nil {
 				return err
 			}
-			body := sdk.NewRedshiftCredentialsValidateIn(deploymentId, host, port, user, password, dbName)
+			body := sdk.NewRedshiftCredentialsValidateIn(deploymentId, host, port, dbName)
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewRedshiftAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
+			if changed(cmd, "aws-region") {
+				awsRegion, err := flagString(cmd, "aws-region")
+				if err != nil {
+					return err
+				}
+				body.SetAwsRegion(awsRegion)
+			}
+			if changed(cmd, "cluster-identifier") {
+				clusterIdentifier, err := flagString(cmd, "cluster-identifier")
+				if err != nil {
+					return err
+				}
+				body.SetClusterIdentifier(clusterIdentifier)
+			}
+			if changed(cmd, "external-id") {
+				externalId, err := flagString(cmd, "external-id")
+				if err != nil {
+					return err
+				}
+				body.SetExternalId(externalId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				password, err := flagSecret(cmd, "password")
+				if err != nil {
+					return err
+				}
+				body.SetPassword(password)
+			}
 			if changed(cmd, "ssl-ca-data") {
 				sslCaData, err := flagString(cmd, "ssl-ca-data")
 				if err != nil {
@@ -16483,6 +16626,20 @@ func newCredentialsValidateRedshiftCmd() *cobra.Command {
 					return err
 				}
 				body.SetSslVerifyIdentity(sslVerifyIdentity)
+			}
+			if changed(cmd, "user") {
+				user, err := flagString(cmd, "user")
+				if err != nil {
+					return err
+				}
+				body.SetUser(user)
+			}
+			if changed(cmd, "workgroup-name") {
+				workgroupName, err := flagString(cmd, "workgroup-name")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroupName(workgroupName)
 			}
 			req = req.RedshiftCredentialsValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
@@ -16528,17 +16685,23 @@ func newCredentialsValidateRedshiftCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("host")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	_ = cmd.MarkFlagRequired("port")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
-	_ = cmd.MarkFlagRequired("user")
-	cmd.Flags().String("password", "", "Password of the database user. Used for this check and not kept. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Redshift database to connect to.")
 	_ = cmd.MarkFlagRequired("db-name")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account to assume. Required with iam_assume_role, and refused with password and iam.")
+	cmd.Flags().String("auth-type", "", "How Monte Carlo signs in. password uses user and password. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. iam_assume_role assumes assumable_role first. Omit it for password.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedRedshiftAuthTypeEnumValues))
+	cmd.Flags().String("aws-region", "", "AWS region of the cluster or workgroup, for an IAM mode. Omit it to derive it from host. Refused with password.")
+	cmd.Flags().String("cluster-identifier", "", "Provisioned cluster identifier, for an IAM mode. Omit it to derive it from host. Cannot be combined with workgroup_name. Refused with password.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. Only with iam_assume_role, and refused with password and iam.")
+	cmd.Flags().String("password", "", "Password of the database user. Required with password, and refused otherwise. Used for this check and not kept. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of the CA certificate the server's certificate is checked against.")
 	cmd.Flags().Bool("ssl-disabled", false, "Connect without TLS.")
 	cmd.Flags().Bool("ssl-skip-cert-verification", false, "Encrypt the connection without checking the server's certificate.")
 	cmd.Flags().Bool("ssl-verify-cert", false, "Check the server's certificate against the CA.")
 	cmd.Flags().Bool("ssl-verify-identity", false, "Check the certificate and that it names the host.")
+	cmd.Flags().String("user", "", "Database user Monte Carlo signs in as. Required with password. Optional with iam and iam_assume_role: without one, Monte Carlo signs in as the IAM identity.")
+	cmd.Flags().String("workgroup-name", "", "Redshift Serverless workgroup name, for an IAM mode. Omit it to derive it from host. Cannot be combined with cluster_identifier. Refused with password.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -16560,12 +16723,51 @@ func newCredentialsValidateRedshiftChangeCmd() *cobra.Command {
 				return err
 			}
 			body := sdk.NewRedshiftCredentialsChangeValidateIn(deploymentId)
+			if changed(cmd, "assumable-role") {
+				assumableRole, err := flagString(cmd, "assumable-role")
+				if err != nil {
+					return err
+				}
+				body.SetAssumableRole(assumableRole)
+			}
+			if changed(cmd, "auth-type") {
+				authTypeValue, err := flagString(cmd, "auth-type")
+				if err != nil {
+					return err
+				}
+				authType, err := sdk.NewRedshiftAuthTypeFromValue(authTypeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthType(*authType)
+			}
+			if changed(cmd, "aws-region") {
+				awsRegion, err := flagString(cmd, "aws-region")
+				if err != nil {
+					return err
+				}
+				body.SetAwsRegion(awsRegion)
+			}
+			if changed(cmd, "cluster-identifier") {
+				clusterIdentifier, err := flagString(cmd, "cluster-identifier")
+				if err != nil {
+					return err
+				}
+				body.SetClusterIdentifier(clusterIdentifier)
+			}
 			if changed(cmd, "db-name") {
 				dbName, err := flagString(cmd, "db-name")
 				if err != nil {
 					return err
 				}
 				body.SetDbName(dbName)
+			}
+			if changed(cmd, "external-id") {
+				externalId, err := flagString(cmd, "external-id")
+				if err != nil {
+					return err
+				}
+				body.SetExternalId(externalId)
 			}
 			if changed(cmd, "host") {
 				host, err := flagString(cmd, "host")
@@ -16630,6 +16832,13 @@ func newCredentialsValidateRedshiftChangeCmd() *cobra.Command {
 				}
 				body.SetUser(user)
 			}
+			if changed(cmd, "workgroup-name") {
+				workgroupName, err := flagString(cmd, "workgroup-name")
+				if err != nil {
+					return err
+				}
+				body.SetWorkgroupName(workgroupName)
+			}
 			req = req.RedshiftCredentialsChangeValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
@@ -16670,9 +16879,15 @@ func newCredentialsValidateRedshiftChangeCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
+	cmd.Flags().String("assumable-role", "", "ARN of the IAM role in your AWS account to assume. Required with iam_assume_role, and refused with password and iam.")
+	cmd.Flags().String("auth-type", "", "How Monte Carlo signs in. password uses user and password. iam uses the collection agent's own AWS role, and needs a deployment with an AWS collection agent. iam_assume_role assumes assumable_role first. Omit it, or send null, to keep the current one.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-type", enumCompletion(sdk.AllowedRedshiftAuthTypeEnumValues))
+	cmd.Flags().String("aws-region", "", "AWS region of the cluster or workgroup, for an IAM mode. Omit it to derive it from host. Refused with password.")
+	cmd.Flags().String("cluster-identifier", "", "Provisioned cluster identifier, for an IAM mode. Omit it to derive it from host. Cannot be combined with workgroup_name. Refused with password.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
+	cmd.Flags().String("external-id", "", "External id your role's trust policy requires, if it requires one. Only with iam_assume_role, and refused with password and iam.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
-	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().String("password", "", "New password of the database user. Only with password. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of the CA certificate the server's certificate is checked against.")
@@ -16680,7 +16895,8 @@ func newCredentialsValidateRedshiftChangeCmd() *cobra.Command {
 	cmd.Flags().Bool("ssl-skip-cert-verification", false, "Encrypt the connection without checking the server's certificate.")
 	cmd.Flags().Bool("ssl-verify-cert", false, "Check the server's certificate against the CA.")
 	cmd.Flags().Bool("ssl-verify-identity", false, "Check the certificate and that it names the host.")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
+	cmd.Flags().String("user", "", "Database user Monte Carlo signs in as. Required with password. Optional with iam and iam_assume_role: without one, Monte Carlo signs in as the IAM identity.")
+	cmd.Flags().String("workgroup-name", "", "Redshift Serverless workgroup name, for an IAM mode. Omit it to derive it from host. Cannot be combined with cluster_identifier. Refused with password.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
