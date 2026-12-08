@@ -8626,7 +8626,7 @@ func newCredentialsUpdateRedshiftCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "redshift <credentials_id>",
 		Short: "Update Redshift credentials",
-		Long:  "Change Redshift credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to\nchange: a field left out is unchanged, an `ssl_*` or IAM field set to null is cleared, and\n`password` set to null is unchanged. Sending an empty body returns the credentials as they\nare.\n\nChanging `auth_type` removes the old mode's fields the change does not send. Moving to\n`iam` is refused while a connection using the credentials runs on a deployment without an\nAWS collection agent.",
+		Long:  "Change Redshift credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to\nchange: a field left out is unchanged, and `password` set to null is unchanged. An `ssl_*`\nfield, or an IAM field other than `assumable_role`, set to null is cleared. Sending an empty\nbody returns the credentials as they are.\n\nChanging `auth_type` removes the old mode's fields the change does not send. Moving to\n`iam` is refused while a connection using the credentials runs on a deployment without an\nAWS collection agent.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
