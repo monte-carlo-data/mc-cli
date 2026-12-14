@@ -310,7 +310,7 @@ func newCollectionAgentsGetCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "platform", "endpoint", "details")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "platform", "endpoint", "details")
 		},
 	}
 	cmd.AddCommand(newCollectionAgentsGetAwsCmd())
@@ -338,7 +338,7 @@ func newCollectionAgentsGetAwsCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "lambda_function_arn", "external_id")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "lambda_function_arn", "external_id")
 		},
 	}
 	return cmd
@@ -360,7 +360,7 @@ func newCollectionAgentsGetAzureCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "function_app_url")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "function_app_url")
 		},
 	}
 	return cmd
@@ -382,7 +382,7 @@ func newCollectionAgentsGetGcpCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "cloud_run_url")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "cloud_run_url")
 		},
 	}
 	return cmd
@@ -404,7 +404,7 @@ func newCollectionAgentsGetGenericCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations")
 		},
 	}
 	return cmd
@@ -556,7 +556,7 @@ func newCollectionAgentsRegisterAwsCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "lambda_function_arn", "external_id")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "lambda_function_arn", "external_id")
 		},
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment to register the collection agent on. It must already hold an unregistered AWS collection agent.")
@@ -664,7 +664,7 @@ func newCollectionAgentsRegisterAzureCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "function_app_url")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "function_app_url")
 		},
 	}
 	cmd.Flags().String("authentication-type", "", "How Monte Carlo authenticates when it calls the agent. Send it together with the matching credentials object.")
@@ -745,7 +745,7 @@ func newCollectionAgentsRegisterGcpCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "cloud_run_url")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "cloud_run_url")
 		},
 	}
 	cmd.Flags().String("authentication-type", "", "How Monte Carlo authenticates when it calls the agent. Send it together with the matching credentials.")
@@ -791,7 +791,7 @@ func newCollectionAgentsRegisterGenericCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations")
 		},
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment whose generic collection agent to enable. It must have been provisioned for one, and the agent must be running with a credential created for this deployment.")
@@ -851,7 +851,7 @@ func newCollectionAgentsUpdateAwsCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "lambda_function_arn", "external_id")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "lambda_function_arn", "external_id")
 		},
 	}
 	cmd.Flags().String("lambda-function-arn", "", "ARN of the Lambda function Monte Carlo should invoke.")
@@ -957,7 +957,7 @@ func newCollectionAgentsUpdateAzureCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "function_app_url")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "function_app_url")
 		},
 	}
 	cmd.Flags().String("authentication-type", "", "How Monte Carlo authenticates when it calls the agent. Send it together with the matching credentials object.")
@@ -1036,7 +1036,7 @@ func newCollectionAgentsUpdateGcpCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "cloud_run_url")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations", "cloud_run_url")
 		},
 	}
 	cmd.Flags().String("authentication-type", "", "How Monte Carlo authenticates when it calls the agent. Send it together with the matching credentials.")
@@ -1074,7 +1074,7 @@ func newCollectionAgentsUpdateGenericCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable")
+			return render(cmd, out, "id", "name", "deployment_id", "authentication_type", "enabled", "created_time", "last_updated_time", "image_build", "image_version", "is_remote_upgradeable", "custom_build", "custom_build_integrations")
 		},
 	}
 	cmd.Flags().String("name", "", "Display name for the collection agent. Replaces the name it currently has.")
