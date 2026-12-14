@@ -1394,7 +1394,7 @@ func newNotificationsListJiraIntegrationIssueTypesCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "jira-integration-issue-types <integration_id>",
 		Short: "List the issue types of a Jira project",
-		Long:  "List the issue types a ticket in one Jira project can have, by name. Subtask types are\nleft out.\n\nUse a type's `id` in `default_ticket_fields`. The list stops at a fixed number of items, or\nearly when Jira is slow, and then `truncated` is true. A project the integration cannot see,\na server URL Jira does not answer at, or another refusal from Jira, returns 422. If Jira\ntimes out, cannot be reached or answers with a server error, this returns 503. Credentials\nJira rejects return 409 `integration_credentials_invalid`.\n\nAn id that names an integration of another kind, or no integration in your account,\nreturns 404.",
+		Long:  "List the issue types a ticket in one Jira project can have, by name. Subtask types are\nleft out.\n\nUse a type's `id` in `default_ticket_fields`. The list stops at a fixed number of items, or\nearly when Jira is slow, and then `truncated` is true. A project the integration cannot see,\na server URL Jira does not answer at, or another refusal from Jira, returns 422. If Jira\ntimes out, cannot be reached or answers with a server error, this returns 503. Credentials\nJira rejects return 409 `integration_credentials_invalid`. If the Jira site's IP allowlist\nblocks Monte Carlo, this returns 422 with a message that says so.\n\nAn id that names an integration of another kind, or no integration in your account,\nreturns 404.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -1431,7 +1431,7 @@ func newNotificationsListJiraIntegrationProjectsCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "jira-integration-projects <integration_id>",
 		Short: "List the projects a Jira integration can see",
-		Long:  "List the Jira projects the integration's user can see, by name.\n\nUse a project's `id` in `default_ticket_fields`, or to list its issue types. The list stops\nat a fixed number of items, or early when Jira is slow, and then `truncated` is true. Narrow\nit with `search`. If Jira times out, cannot be reached or answers with a server error, this\nreturns 503. Credentials Jira rejects return 409 `integration_credentials_invalid`. A server\nURL Jira does not answer at, or another refusal from Jira, returns 422.\n\nAn id that names an integration of another kind, or no integration in your account,\nreturns 404.",
+		Long:  "List the Jira projects the integration's user can see, by name.\n\nUse a project's `id` in `default_ticket_fields`, or to list its issue types. The list stops\nat a fixed number of items, or early when Jira is slow, and then `truncated` is true. Narrow\nit with `search`. If Jira times out, cannot be reached or answers with a server error, this\nreturns 503. Credentials Jira rejects return 409 `integration_credentials_invalid`. If the\nJira site's IP allowlist blocks Monte Carlo, this returns 422 with a message that says so. A\nserver URL Jira does not answer at, or another refusal from Jira, returns 422.\n\nAn id that names an integration of another kind, or no integration in your account,\nreturns 404.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
