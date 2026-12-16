@@ -519,7 +519,7 @@ func newConnectionsAddPostgresCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "postgres", &connectionsAddNative{
-				group:          flagGroup{"postgres", []string{"host", "port", "user", "password", "password-prompt", "db-name", "rds-proxy", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity"}},
+				group:          flagGroup{"postgres", []string{"host", "port", "user", "db-name", "auth-mode", "identity-client-id", "password", "password-prompt", "rds-proxy", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity"}},
 				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddPostgres,
 			})
@@ -528,9 +528,12 @@ func newConnectionsAddPostgresCmd() *cobra.Command {
 	cmd.Flags().String("host", "", "Hostname of the database endpoint.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
-	cmd.Flags().String("password", "", "Password of the database user. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. password takes password. managed_identity is for Azure Database for PostgreSQL: it signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. user is then the PostgreSQL role the identity signs in as. Its host must end in .postgres.database.azure.com, .postgres.database.usgovcloudapi.net, .postgres.database.chinacloudapi.cn, and it cannot be combined with rds_proxy or ssl_disabled.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedPostgresAuthModeEnumValues))
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
+	cmd.Flags().String("password", "", "Password of user, for password. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Bool("rds-proxy", false, "Whether host is an Amazon RDS Proxy endpoint.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of the CA certificate the server's certificate is checked against.")
 	cmd.Flags().Bool("ssl-disabled", false, "Connect without TLS.")
@@ -761,7 +764,7 @@ func newConnectionsAddAzureSqlDatabaseCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "azure-sql-database", &connectionsAddNative{
-				group:          flagGroup{"azure-sql-database", []string{"host", "port", "user", "password", "password-prompt", "db-name"}},
+				group:          flagGroup{"azure-sql-database", []string{"host", "port", "db-name", "auth-mode", "identity-client-id", "password", "password-prompt", "user"}},
 				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddAzureSqlDatabase,
 			})
@@ -769,10 +772,13 @@ func newConnectionsAddAzureSqlDatabaseCmd() *cobra.Command {
 	}
 	cmd.Flags().String("host", "", "Hostname of the database endpoint.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
-	cmd.Flags().String("password", "", "Password of the database user. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedAzureSqlDatabaseAuthModeEnumValues))
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
+	cmd.Flags().String("password", "", "Password of user, for sql. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
+	cmd.Flags().String("user", "", "SQL login Monte Carlo signs in as, for sql.")
 	registerConnectionsAddFlags(cmd)
 	return cmd
 }
@@ -979,7 +985,7 @@ func newConnectionsAddSqlServerCmd() *cobra.Command {
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsAdd(cmd, "sql-server", &connectionsAddNative{
-				group:          flagGroup{"sql-server", []string{"host", "port", "auth-mode", "db-name", "kdc", "keytab-base64", "keytab-base64-prompt", "password", "password-prompt", "principal", "realm", "user"}},
+				group:          flagGroup{"sql-server", []string{"host", "port", "auth-mode", "db-name", "identity-client-id", "kdc", "keytab-base64", "keytab-base64-prompt", "password", "password-prompt", "principal", "realm", "user"}},
 				selfHostedOnly: []string{"bq-project-id", "sql-warehouse-id", "catalog", "workgroup"},
 				build:          buildConnectionsAddSqlServer,
 			})
@@ -987,9 +993,10 @@ func newConnectionsAddSqlServerCmd() *cobra.Command {
 	}
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. For kerberos, the fully qualified name the server's service principal is registered under.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
-	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
 	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedSqlServerAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("kdc", "", "Hostname of the key distribution center, optionally with :port, for kerberos.")
 	cmd.Flags().String("keytab-base64", "", "Base64-encoded keytab for principal, for kerberos. Send this or password. Stored by Monte Carlo and never returned. Visible in the process list; --keytab-base64-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("keytab-base64-prompt", false, "Read --keytab-base64 from a hidden prompt instead of the command line.")
@@ -2083,19 +2090,37 @@ func buildConnectionsAddPostgres(cmd *cobra.Command, api *sdk.APIClient, connect
 	if err != nil {
 		return nil, err
 	}
-	if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-		return nil, err
-	}
-	password, err := flagSecret(cmd, "password")
-	if err != nil {
-		return nil, err
-	}
 	if err := requireAny(cmd, "db-name"); err != nil {
 		return nil, err
 	}
 	dbName, err := flagString(cmd, "db-name")
 	if err != nil {
 		return nil, err
+	}
+	var authMode *sdk.PostgresAuthMode
+	if changed(cmd, "auth-mode") {
+		authModeValue, err := flagString(cmd, "auth-mode")
+		if err != nil {
+			return nil, err
+		}
+		authMode, err = sdk.NewPostgresAuthModeFromValue(authModeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
+	}
+	var identityClientId string
+	if changed(cmd, "identity-client-id") {
+		identityClientId, err = flagString(cmd, "identity-client-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var password string
+	if changed(cmd, "password", "password-prompt") {
+		password, err = flagSecret(cmd, "password")
+		if err != nil {
+			return nil, err
+		}
 	}
 	var rdsProxy bool
 	if changed(cmd, "rds-proxy") {
@@ -2139,7 +2164,16 @@ func buildConnectionsAddPostgres(cmd *cobra.Command, api *sdk.APIClient, connect
 			return nil, err
 		}
 	}
-	body := sdk.NewPostgresCredentialsIn(host, port, user, password, dbName)
+	body := sdk.NewPostgresCredentialsIn(host, port, user, dbName)
+	if changed(cmd, "auth-mode") {
+		body.SetAuthMode(*authMode)
+	}
+	if changed(cmd, "identity-client-id") {
+		body.SetIdentityClientId(identityClientId)
+	}
+	if changed(cmd, "password", "password-prompt") {
+		body.SetPassword(password)
+	}
 	if changed(cmd, "rds-proxy") {
 		body.SetRdsProxy(rdsProxy)
 	}
@@ -2160,7 +2194,16 @@ func buildConnectionsAddPostgres(cmd *cobra.Command, api *sdk.APIClient, connect
 	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
-			candidate := sdk.NewPostgresCredentialsValidateIn(deploymentId, host, port, user, password, dbName)
+			candidate := sdk.NewPostgresCredentialsValidateIn(deploymentId, host, port, user, dbName)
+			if changed(cmd, "auth-mode") {
+				candidate.SetAuthMode(*authMode)
+			}
+			if changed(cmd, "identity-client-id") {
+				candidate.SetIdentityClientId(identityClientId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				candidate.SetPassword(password)
+			}
 			if changed(cmd, "rds-proxy") {
 				candidate.SetRdsProxy(rdsProxy)
 			}
@@ -2960,20 +3003,6 @@ func buildConnectionsAddAzureSqlDatabase(cmd *cobra.Command, api *sdk.APIClient,
 	if err != nil {
 		return nil, err
 	}
-	if err := requireAny(cmd, "user"); err != nil {
-		return nil, err
-	}
-	user, err := flagString(cmd, "user")
-	if err != nil {
-		return nil, err
-	}
-	if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-		return nil, err
-	}
-	password, err := flagSecret(cmd, "password")
-	if err != nil {
-		return nil, err
-	}
 	if err := requireAny(cmd, "db-name"); err != nil {
 		return nil, err
 	}
@@ -2981,10 +3010,66 @@ func buildConnectionsAddAzureSqlDatabase(cmd *cobra.Command, api *sdk.APIClient,
 	if err != nil {
 		return nil, err
 	}
-	body := sdk.NewAzureSqlDatabaseCredentialsIn(host, port, user, password, dbName)
+	var authMode *sdk.AzureSqlDatabaseAuthMode
+	if changed(cmd, "auth-mode") {
+		authModeValue, err := flagString(cmd, "auth-mode")
+		if err != nil {
+			return nil, err
+		}
+		authMode, err = sdk.NewAzureSqlDatabaseAuthModeFromValue(authModeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
+	}
+	var identityClientId string
+	if changed(cmd, "identity-client-id") {
+		identityClientId, err = flagString(cmd, "identity-client-id")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var password string
+	if changed(cmd, "password", "password-prompt") {
+		password, err = flagSecret(cmd, "password")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var user string
+	if changed(cmd, "user") {
+		user, err = flagString(cmd, "user")
+		if err != nil {
+			return nil, err
+		}
+	}
+	body := sdk.NewAzureSqlDatabaseCredentialsIn(host, port, dbName)
+	if changed(cmd, "auth-mode") {
+		body.SetAuthMode(*authMode)
+	}
+	if changed(cmd, "identity-client-id") {
+		body.SetIdentityClientId(identityClientId)
+	}
+	if changed(cmd, "password", "password-prompt") {
+		body.SetPassword(password)
+	}
+	if changed(cmd, "user") {
+		body.SetUser(user)
+	}
 	return &connectionsAddCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
-			candidate := sdk.NewAzureSqlDatabaseCredentialsValidateIn(deploymentId, host, port, user, password, dbName)
+			candidate := sdk.NewAzureSqlDatabaseCredentialsValidateIn(deploymentId, host, port, dbName)
+			if changed(cmd, "auth-mode") {
+				candidate.SetAuthMode(*authMode)
+			}
+			if changed(cmd, "identity-client-id") {
+				candidate.SetIdentityClientId(identityClientId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				candidate.SetPassword(password)
+			}
+			if changed(cmd, "user") {
+				candidate.SetUser(user)
+			}
 			return retryOnTransient(cmd, api.CredentialsAPI.ValidateAzureSqlDatabaseCredentials(ctx).AzureSqlDatabaseCredentialsValidateIn(*candidate).Execute)
 		},
 		create: func(ctx context.Context) (string, *http.Response, error) {
@@ -3555,6 +3640,13 @@ func buildConnectionsAddSqlServer(cmd *cobra.Command, api *sdk.APIClient, connec
 			return nil, err
 		}
 	}
+	var identityClientId string
+	if changed(cmd, "identity-client-id") {
+		identityClientId, err = flagString(cmd, "identity-client-id")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var kdc string
 	if changed(cmd, "kdc") {
 		kdc, err = flagString(cmd, "kdc")
@@ -3604,6 +3696,9 @@ func buildConnectionsAddSqlServer(cmd *cobra.Command, api *sdk.APIClient, connec
 	if changed(cmd, "db-name") {
 		body.SetDbName(dbName)
 	}
+	if changed(cmd, "identity-client-id") {
+		body.SetIdentityClientId(identityClientId)
+	}
 	if changed(cmd, "kdc") {
 		body.SetKdc(kdc)
 	}
@@ -3630,6 +3725,9 @@ func buildConnectionsAddSqlServer(cmd *cobra.Command, api *sdk.APIClient, connec
 			}
 			if changed(cmd, "db-name") {
 				candidate.SetDbName(dbName)
+			}
+			if changed(cmd, "identity-client-id") {
+				candidate.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "kdc") {
 				candidate.SetKdc(kdc)
@@ -6320,14 +6418,17 @@ func newConnectionsUpdatePostgresCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsUpdate(cmd, args[0], &connectionsUpdateNative{
-				group:   flagGroup{"postgres", []string{"db-name", "host", "password", "password-prompt", "port", "rds-proxy", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity", "user"}},
+				group:   flagGroup{"postgres", []string{"auth-mode", "db-name", "host", "identity-client-id", "password", "password-prompt", "port", "rds-proxy", "ssl-ca-data", "ssl-disabled", "ssl-skip-cert-verification", "ssl-verify-cert", "ssl-verify-identity", "user"}},
 				storage: "mc_managed",
 				build:   buildConnectionsUpdatePostgres,
 			})
 		},
 	}
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. password takes password. managed_identity is for Azure Database for PostgreSQL: it signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. user is then the PostgreSQL role the identity signs in as. Its host must end in .postgres.database.azure.com, .postgres.database.usgovcloudapi.net, .postgres.database.chinacloudapi.cn, and it cannot be combined with rds_proxy or ssl_disabled.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedPostgresAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
@@ -6562,18 +6663,21 @@ func newConnectionsUpdateAzureSqlDatabaseCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsUpdate(cmd, args[0], &connectionsUpdateNative{
-				group:   flagGroup{"azure-sql-database", []string{"db-name", "host", "password", "password-prompt", "port", "user"}},
+				group:   flagGroup{"azure-sql-database", []string{"auth-mode", "db-name", "host", "identity-client-id", "password", "password-prompt", "port", "user"}},
 				storage: "mc_managed",
 				build:   buildConnectionsUpdateAzureSqlDatabase,
 			})
 		},
 	}
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedAzureSqlDatabaseAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
+	cmd.Flags().String("user", "", "SQL login Monte Carlo signs in as, for sql.")
 	registerConnectionsUpdateFlags(cmd)
 	return cmd
 }
@@ -6781,16 +6885,17 @@ func newConnectionsUpdateSqlServerCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runConnectionsUpdate(cmd, args[0], &connectionsUpdateNative{
-				group:   flagGroup{"sql-server", []string{"auth-mode", "db-name", "host", "kdc", "keytab-base64", "keytab-base64-prompt", "password", "password-prompt", "port", "principal", "realm", "user"}},
+				group:   flagGroup{"sql-server", []string{"auth-mode", "db-name", "host", "identity-client-id", "kdc", "keytab-base64", "keytab-base64-prompt", "password", "password-prompt", "port", "principal", "realm", "user"}},
 				storage: "mc_managed",
 				build:   buildConnectionsUpdateSqlServer,
 			})
 		},
 	}
-	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
 	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedSqlServerAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. For kerberos, the fully qualified name the server's service principal is registered under. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("kdc", "", "Hostname of the key distribution center, optionally with :port, for kerberos. Changing it requires sending the credentials' secrets again.")
 	cmd.Flags().String("keytab-base64", "", "Base64-encoded keytab for principal, for kerberos. Send this or password. Stored by Monte Carlo and never returned. Visible in the process list; --keytab-base64-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("keytab-base64-prompt", false, "Read --keytab-base64 from a hidden prompt instead of the command line.")
@@ -7965,6 +8070,17 @@ func buildConnectionsUpdateDatabricksSqlWarehouse(cmd *cobra.Command, api *sdk.A
 
 func buildConnectionsUpdatePostgres(cmd *cobra.Command, api *sdk.APIClient, currentCredentialsId string) (*connectionsUpdateCredentials, error) {
 	var err error
+	var authMode *sdk.PostgresAuthMode
+	if changed(cmd, "auth-mode") {
+		authModeValue, err := flagString(cmd, "auth-mode")
+		if err != nil {
+			return nil, err
+		}
+		authMode, err = sdk.NewPostgresAuthModeFromValue(authModeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
+	}
 	var dbName string
 	if changed(cmd, "db-name") {
 		dbName, err = flagString(cmd, "db-name")
@@ -7975,6 +8091,13 @@ func buildConnectionsUpdatePostgres(cmd *cobra.Command, api *sdk.APIClient, curr
 	var host string
 	if changed(cmd, "host") {
 		host, err = flagString(cmd, "host")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var identityClientId string
+	if changed(cmd, "identity-client-id") {
+		identityClientId, err = flagString(cmd, "identity-client-id")
 		if err != nil {
 			return nil, err
 		}
@@ -8044,6 +8167,10 @@ func buildConnectionsUpdatePostgres(cmd *cobra.Command, api *sdk.APIClient, curr
 	}
 	patch := sdk.NewPostgresCredentialsPatchWithDefaults()
 	check := sdk.NewPostgresCredentialsChangeValidateInWithDefaults()
+	if changed(cmd, "auth-mode") {
+		patch.SetAuthMode(*authMode)
+		check.SetAuthMode(*authMode)
+	}
 	if changed(cmd, "db-name") {
 		if dbName == "" {
 			patch.SetDbNameNil()
@@ -8060,6 +8187,15 @@ func buildConnectionsUpdatePostgres(cmd *cobra.Command, api *sdk.APIClient, curr
 		} else {
 			patch.SetHost(host)
 			check.SetHost(host)
+		}
+	}
+	if changed(cmd, "identity-client-id") {
+		if identityClientId == "" {
+			patch.SetIdentityClientIdNil()
+			check.SetIdentityClientIdNil()
+		} else {
+			patch.SetIdentityClientId(identityClientId)
+			check.SetIdentityClientId(identityClientId)
 		}
 	}
 	if changed(cmd, "password", "password-prompt") {
@@ -9086,6 +9222,17 @@ func buildConnectionsUpdateStarburstGalaxy(cmd *cobra.Command, api *sdk.APIClien
 
 func buildConnectionsUpdateAzureSqlDatabase(cmd *cobra.Command, api *sdk.APIClient, currentCredentialsId string) (*connectionsUpdateCredentials, error) {
 	var err error
+	var authMode *sdk.AzureSqlDatabaseAuthMode
+	if changed(cmd, "auth-mode") {
+		authModeValue, err := flagString(cmd, "auth-mode")
+		if err != nil {
+			return nil, err
+		}
+		authMode, err = sdk.NewAzureSqlDatabaseAuthModeFromValue(authModeValue)
+		if err != nil {
+			return nil, usageError("%w", err)
+		}
+	}
 	var dbName string
 	if changed(cmd, "db-name") {
 		dbName, err = flagString(cmd, "db-name")
@@ -9096,6 +9243,13 @@ func buildConnectionsUpdateAzureSqlDatabase(cmd *cobra.Command, api *sdk.APIClie
 	var host string
 	if changed(cmd, "host") {
 		host, err = flagString(cmd, "host")
+		if err != nil {
+			return nil, err
+		}
+	}
+	var identityClientId string
+	if changed(cmd, "identity-client-id") {
+		identityClientId, err = flagString(cmd, "identity-client-id")
 		if err != nil {
 			return nil, err
 		}
@@ -9123,6 +9277,10 @@ func buildConnectionsUpdateAzureSqlDatabase(cmd *cobra.Command, api *sdk.APIClie
 	}
 	patch := sdk.NewAzureSqlDatabaseCredentialsPatchWithDefaults()
 	check := sdk.NewAzureSqlDatabaseCredentialsChangeValidateInWithDefaults()
+	if changed(cmd, "auth-mode") {
+		patch.SetAuthMode(*authMode)
+		check.SetAuthMode(*authMode)
+	}
 	if changed(cmd, "db-name") {
 		if dbName == "" {
 			patch.SetDbNameNil()
@@ -9139,6 +9297,15 @@ func buildConnectionsUpdateAzureSqlDatabase(cmd *cobra.Command, api *sdk.APIClie
 		} else {
 			patch.SetHost(host)
 			check.SetHost(host)
+		}
+	}
+	if changed(cmd, "identity-client-id") {
+		if identityClientId == "" {
+			patch.SetIdentityClientIdNil()
+			check.SetIdentityClientIdNil()
+		} else {
+			patch.SetIdentityClientId(identityClientId)
+			check.SetIdentityClientId(identityClientId)
 		}
 	}
 	if changed(cmd, "password", "password-prompt") {
@@ -9922,6 +10089,13 @@ func buildConnectionsUpdateSqlServer(cmd *cobra.Command, api *sdk.APIClient, cur
 			return nil, err
 		}
 	}
+	var identityClientId string
+	if changed(cmd, "identity-client-id") {
+		identityClientId, err = flagString(cmd, "identity-client-id")
+		if err != nil {
+			return nil, err
+		}
+	}
 	var kdc string
 	if changed(cmd, "kdc") {
 		kdc, err = flagString(cmd, "kdc")
@@ -9993,6 +10167,15 @@ func buildConnectionsUpdateSqlServer(cmd *cobra.Command, api *sdk.APIClient, cur
 		} else {
 			patch.SetHost(host)
 			check.SetHost(host)
+		}
+	}
+	if changed(cmd, "identity-client-id") {
+		if identityClientId == "" {
+			patch.SetIdentityClientIdNil()
+			check.SetIdentityClientIdNil()
+		} else {
+			patch.SetIdentityClientId(identityClientId)
+			check.SetIdentityClientId(identityClientId)
 		}
 	}
 	if changed(cmd, "kdc") {
