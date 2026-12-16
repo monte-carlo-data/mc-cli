@@ -7446,13 +7446,8 @@ func buildConnectionsUpdateSnowflake(cmd *cobra.Command, api *sdk.APIClient, cur
 	patch := sdk.NewSnowflakeCredentialsPatchWithDefaults()
 	check := sdk.NewSnowflakeCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "account") {
-		if account == "" {
-			patch.SetAccountNil()
-			check.SetAccountNil()
-		} else {
-			patch.SetAccount(account)
-			check.SetAccount(account)
-		}
+		patch.SetAccount(account)
+		check.SetAccount(account)
 	}
 	if changed(cmd, "private-key", "private-key-prompt") {
 		if privateKey == "" {
@@ -7473,13 +7468,8 @@ func buildConnectionsUpdateSnowflake(cmd *cobra.Command, api *sdk.APIClient, cur
 		}
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	if changed(cmd, "warehouse") {
 		if warehouse == "" {
@@ -7686,13 +7676,8 @@ func buildConnectionsUpdateRedshift(cmd *cobra.Command, api *sdk.APIClient, curr
 		}
 	}
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "external-id") {
 		if externalId == "" {
@@ -7704,13 +7689,8 @@ func buildConnectionsUpdateRedshift(cmd *cobra.Command, api *sdk.APIClient, curr
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -7877,13 +7857,8 @@ func buildConnectionsUpdateDatabricksMetastoreSqlWarehouse(cmd *cobra.Command, a
 		}
 	}
 	if changed(cmd, "sql-warehouse-id") {
-		if sqlWarehouseId == "" {
-			patch.SetSqlWarehouseIdNil()
-			check.SetSqlWarehouseIdNil()
-		} else {
-			patch.SetSqlWarehouseId(sqlWarehouseId)
-			check.SetSqlWarehouseId(sqlWarehouseId)
-		}
+		patch.SetSqlWarehouseId(sqlWarehouseId)
+		check.SetSqlWarehouseId(sqlWarehouseId)
 	}
 	if changed(cmd, "token", "token-prompt") {
 		if token == "" {
@@ -7895,22 +7870,12 @@ func buildConnectionsUpdateDatabricksMetastoreSqlWarehouse(cmd *cobra.Command, a
 		}
 	}
 	if changed(cmd, "workspace-id") {
-		if workspaceId == "" {
-			patch.SetWorkspaceIdNil()
-			check.SetWorkspaceIdNil()
-		} else {
-			patch.SetWorkspaceId(workspaceId)
-			check.SetWorkspaceId(workspaceId)
-		}
+		patch.SetWorkspaceId(workspaceId)
+		check.SetWorkspaceId(workspaceId)
 	}
 	if changed(cmd, "workspace-url") {
-		if workspaceUrl == "" {
-			patch.SetWorkspaceUrlNil()
-			check.SetWorkspaceUrlNil()
-		} else {
-			patch.SetWorkspaceUrl(workspaceUrl)
-			check.SetWorkspaceUrl(workspaceUrl)
-		}
+		patch.SetWorkspaceUrl(workspaceUrl)
+		check.SetWorkspaceUrl(workspaceUrl)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8021,13 +7986,8 @@ func buildConnectionsUpdateDatabricksSqlWarehouse(cmd *cobra.Command, api *sdk.A
 		}
 	}
 	if changed(cmd, "sql-warehouse-id") {
-		if sqlWarehouseId == "" {
-			patch.SetSqlWarehouseIdNil()
-			check.SetSqlWarehouseIdNil()
-		} else {
-			patch.SetSqlWarehouseId(sqlWarehouseId)
-			check.SetSqlWarehouseId(sqlWarehouseId)
-		}
+		patch.SetSqlWarehouseId(sqlWarehouseId)
+		check.SetSqlWarehouseId(sqlWarehouseId)
 	}
 	if changed(cmd, "token", "token-prompt") {
 		if token == "" {
@@ -8048,13 +8008,8 @@ func buildConnectionsUpdateDatabricksSqlWarehouse(cmd *cobra.Command, api *sdk.A
 		}
 	}
 	if changed(cmd, "workspace-url") {
-		if workspaceUrl == "" {
-			patch.SetWorkspaceUrlNil()
-			check.SetWorkspaceUrlNil()
-		} else {
-			patch.SetWorkspaceUrl(workspaceUrl)
-			check.SetWorkspaceUrl(workspaceUrl)
-		}
+		patch.SetWorkspaceUrl(workspaceUrl)
+		check.SetWorkspaceUrl(workspaceUrl)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8172,22 +8127,12 @@ func buildConnectionsUpdatePostgres(cmd *cobra.Command, api *sdk.APIClient, curr
 		check.SetAuthMode(*authMode)
 	}
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "identity-client-id") {
 		if identityClientId == "" {
@@ -8241,13 +8186,8 @@ func buildConnectionsUpdatePostgres(cmd *cobra.Command, api *sdk.APIClient, curr
 		check.SetSslVerifyIdentity(sslVerifyIdentity)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8345,13 +8285,8 @@ func buildConnectionsUpdateMysql(cmd *cobra.Command, api *sdk.APIClient, current
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -8392,13 +8327,8 @@ func buildConnectionsUpdateMysql(cmd *cobra.Command, api *sdk.APIClient, current
 		check.SetSslVerifyIdentity(sslVerifyIdentity)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8461,13 +8391,8 @@ func buildConnectionsUpdateMariadb(cmd *cobra.Command, api *sdk.APIClient, curre
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -8483,13 +8408,8 @@ func buildConnectionsUpdateMariadb(cmd *cobra.Command, api *sdk.APIClient, curre
 		check.SetPort(port)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8578,22 +8498,12 @@ func buildConnectionsUpdateOracle(cmd *cobra.Command, api *sdk.APIClient, curren
 	patch := sdk.NewOracleCredentialsPatchWithDefaults()
 	check := sdk.NewOracleCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -8634,13 +8544,8 @@ func buildConnectionsUpdateOracle(cmd *cobra.Command, api *sdk.APIClient, curren
 		check.SetSslVerifyIdentity(sslVerifyIdentity)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8717,13 +8622,8 @@ func buildConnectionsUpdateDb2(cmd *cobra.Command, api *sdk.APIClient, currentCr
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -8752,13 +8652,8 @@ func buildConnectionsUpdateDb2(cmd *cobra.Command, api *sdk.APIClient, currentCr
 		check.SetSslDisabled(sslDisabled)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8857,13 +8752,8 @@ func buildConnectionsUpdateTeradata(cmd *cobra.Command, api *sdk.APIClient, curr
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -8900,13 +8790,8 @@ func buildConnectionsUpdateTeradata(cmd *cobra.Command, api *sdk.APIClient, curr
 		check.SetTdSslmode(*tdSslmode)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -8969,13 +8854,8 @@ func buildConnectionsUpdateClickhouse(cmd *cobra.Command, api *sdk.APIClient, cu
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -8991,13 +8871,8 @@ func buildConnectionsUpdateClickhouse(cmd *cobra.Command, api *sdk.APIClient, cu
 		check.SetPort(port)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -9074,13 +8949,8 @@ func buildConnectionsUpdateStarburstEnterprise(cmd *cobra.Command, api *sdk.APIC
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -9109,13 +8979,8 @@ func buildConnectionsUpdateStarburstEnterprise(cmd *cobra.Command, api *sdk.APIC
 		check.SetSslDisabled(sslDisabled)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -9178,13 +9043,8 @@ func buildConnectionsUpdateStarburstGalaxy(cmd *cobra.Command, api *sdk.APIClien
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -9200,13 +9060,8 @@ func buildConnectionsUpdateStarburstGalaxy(cmd *cobra.Command, api *sdk.APIClien
 		check.SetPort(port)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -9282,22 +9137,12 @@ func buildConnectionsUpdateAzureSqlDatabase(cmd *cobra.Command, api *sdk.APIClie
 		check.SetAuthMode(*authMode)
 	}
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "identity-client-id") {
 		if identityClientId == "" {
@@ -9382,22 +9227,12 @@ func buildConnectionsUpdateAzureDedicatedSqlPool(cmd *cobra.Command, api *sdk.AP
 	patch := sdk.NewAzureDedicatedSqlPoolCredentialsPatchWithDefaults()
 	check := sdk.NewAzureDedicatedSqlPoolCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -9413,13 +9248,8 @@ func buildConnectionsUpdateAzureDedicatedSqlPool(cmd *cobra.Command, api *sdk.AP
 		check.SetPort(port)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -9473,22 +9303,12 @@ func buildConnectionsUpdateSapHana(cmd *cobra.Command, api *sdk.APIClient, curre
 	patch := sdk.NewSapHanaCredentialsPatchWithDefaults()
 	check := sdk.NewSapHanaCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -9504,13 +9324,8 @@ func buildConnectionsUpdateSapHana(cmd *cobra.Command, api *sdk.APIClient, curre
 		check.SetPort(port)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -9570,18 +9385,10 @@ func buildConnectionsUpdateHiveMysql(cmd *cobra.Command, api *sdk.APIClient, cur
 	}
 	patch := sdk.NewHiveMySqlCredentialsPatchWithDefaults()
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-		} else {
-			patch.SetHost(host)
-		}
+		patch.SetHost(host)
 	}
 	if changed(cmd, "password", "password-prompt") {
 		if password == "" {
@@ -9601,11 +9408,7 @@ func buildConnectionsUpdateHiveMysql(cmd *cobra.Command, api *sdk.APIClient, cur
 		}
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-		} else {
-			patch.SetUser(user)
-		}
+		patch.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		patch: func(ctx context.Context) (*http.Response, error) {
@@ -9664,13 +9467,8 @@ func buildConnectionsUpdateDremio(cmd *cobra.Command, api *sdk.APIClient, curren
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "port") {
 		patch.SetPort(port)
@@ -9720,13 +9518,8 @@ func buildConnectionsUpdateMotherduck(cmd *cobra.Command, api *sdk.APIClient, cu
 	patch := sdk.NewMotherDuckCredentialsPatchWithDefaults()
 	check := sdk.NewMotherDuckCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "token", "token-prompt") {
 		if token == "" {
@@ -9796,13 +9589,8 @@ func buildConnectionsUpdateMicrosoftFabric(cmd *cobra.Command, api *sdk.APIClien
 	patch := sdk.NewMicrosoftFabricCredentialsPatchWithDefaults()
 	check := sdk.NewMicrosoftFabricCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "app-client-id") {
-		if appClientId == "" {
-			patch.SetAppClientIdNil()
-			check.SetAppClientIdNil()
-		} else {
-			patch.SetAppClientId(appClientId)
-			check.SetAppClientId(appClientId)
-		}
+		patch.SetAppClientId(appClientId)
+		check.SetAppClientId(appClientId)
 	}
 	if changed(cmd, "app-client-secret", "app-client-secret-prompt") {
 		if appClientSecret == "" {
@@ -9814,35 +9602,20 @@ func buildConnectionsUpdateMicrosoftFabric(cmd *cobra.Command, api *sdk.APIClien
 		}
 	}
 	if changed(cmd, "db-name") {
-		if dbName == "" {
-			patch.SetDbNameNil()
-			check.SetDbNameNil()
-		} else {
-			patch.SetDbName(dbName)
-			check.SetDbName(dbName)
-		}
+		patch.SetDbName(dbName)
+		check.SetDbName(dbName)
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "port") {
 		patch.SetPort(port)
 		check.SetPort(port)
 	}
 	if changed(cmd, "tenant-id") {
-		if tenantId == "" {
-			patch.SetTenantIdNil()
-			check.SetTenantIdNil()
-		} else {
-			patch.SetTenantId(tenantId)
-			check.SetTenantId(tenantId)
-		}
+		patch.SetTenantId(tenantId)
+		check.SetTenantId(tenantId)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -9930,11 +9703,7 @@ func buildConnectionsUpdatePresto(cmd *cobra.Command, api *sdk.APIClient, curren
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-		} else {
-			patch.SetHost(host)
-		}
+		patch.SetHost(host)
 	}
 	if changed(cmd, "http-scheme") {
 		if httpScheme == "" {
@@ -9971,11 +9740,7 @@ func buildConnectionsUpdatePresto(cmd *cobra.Command, api *sdk.APIClient, curren
 		patch.SetSslSkipVerification(sslSkipVerification)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-		} else {
-			patch.SetUser(user)
-		}
+		patch.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		patch: func(ctx context.Context) (*http.Response, error) {
@@ -10038,21 +9803,13 @@ func buildConnectionsUpdateHive(cmd *cobra.Command, api *sdk.APIClient, currentC
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-		} else {
-			patch.SetHost(host)
-		}
+		patch.SetHost(host)
 	}
 	if changed(cmd, "port") {
 		patch.SetPort(port)
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-		} else {
-			patch.SetUser(user)
-		}
+		patch.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		patch: func(ctx context.Context) (*http.Response, error) {
@@ -10161,13 +9918,8 @@ func buildConnectionsUpdateSqlServer(cmd *cobra.Command, api *sdk.APIClient, cur
 		}
 	}
 	if changed(cmd, "host") {
-		if host == "" {
-			patch.SetHostNil()
-			check.SetHostNil()
-		} else {
-			patch.SetHost(host)
-			check.SetHost(host)
-		}
+		patch.SetHost(host)
+		check.SetHost(host)
 	}
 	if changed(cmd, "identity-client-id") {
 		if identityClientId == "" {
@@ -10444,13 +10196,8 @@ func buildConnectionsUpdateSalesforceDataCloud(cmd *cobra.Command, api *sdk.APIC
 		check.SetAuthMode(*authMode)
 	}
 	if changed(cmd, "consumer-key") {
-		if consumerKey == "" {
-			patch.SetConsumerKeyNil()
-			check.SetConsumerKeyNil()
-		} else {
-			patch.SetConsumerKey(consumerKey)
-			check.SetConsumerKey(consumerKey)
-		}
+		patch.SetConsumerKey(consumerKey)
+		check.SetConsumerKey(consumerKey)
 	}
 	if changed(cmd, "consumer-secret", "consumer-secret-prompt") {
 		if consumerSecret == "" {
@@ -10475,13 +10222,8 @@ func buildConnectionsUpdateSalesforceDataCloud(cmd *cobra.Command, api *sdk.APIC
 		check.SetDataspaces(dataspaces)
 	}
 	if changed(cmd, "domain") {
-		if domain == "" {
-			patch.SetDomainNil()
-			check.SetDomainNil()
-		} else {
-			patch.SetDomain(domain)
-			check.SetDomain(domain)
-		}
+		patch.SetDomain(domain)
+		check.SetDomain(domain)
 	}
 	if changed(cmd, "private-key", "private-key-prompt") {
 		if privateKey == "" {
@@ -10624,13 +10366,8 @@ func buildConnectionsUpdateTableau(cmd *cobra.Command, api *sdk.APIClient, curre
 		}
 	}
 	if changed(cmd, "server-name") {
-		if serverName == "" {
-			patch.SetServerNameNil()
-			check.SetServerNameNil()
-		} else {
-			patch.SetServerName(serverName)
-			check.SetServerName(serverName)
-		}
+		patch.SetServerName(serverName)
+		check.SetServerName(serverName)
 	}
 	if changed(cmd, "site-name") {
 		if siteName == "" {
@@ -10717,13 +10454,8 @@ func buildConnectionsUpdateLooker(cmd *cobra.Command, api *sdk.APIClient, curren
 	patch := sdk.NewLookerCredentialsPatchWithDefaults()
 	check := sdk.NewLookerCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "api-client-id") {
-		if apiClientId == "" {
-			patch.SetApiClientIdNil()
-			check.SetApiClientIdNil()
-		} else {
-			patch.SetApiClientId(apiClientId)
-			check.SetApiClientId(apiClientId)
-		}
+		patch.SetApiClientId(apiClientId)
+		check.SetApiClientId(apiClientId)
 	}
 	if changed(cmd, "api-client-secret", "api-client-secret-prompt") {
 		if apiClientSecret == "" {
@@ -10735,13 +10467,8 @@ func buildConnectionsUpdateLooker(cmd *cobra.Command, api *sdk.APIClient, curren
 		}
 	}
 	if changed(cmd, "base-url") {
-		if baseUrl == "" {
-			patch.SetBaseUrlNil()
-			check.SetBaseUrlNil()
-		} else {
-			patch.SetBaseUrl(baseUrl)
-			check.SetBaseUrl(baseUrl)
-		}
+		patch.SetBaseUrl(baseUrl)
+		check.SetBaseUrl(baseUrl)
 	}
 	if changed(cmd, "verify-ssl") {
 		patch.SetVerifySsl(verifySsl)
@@ -10806,13 +10533,8 @@ func buildConnectionsUpdateLookerGitClone(cmd *cobra.Command, api *sdk.APIClient
 	patch := sdk.NewLookerGitCloneCredentialsPatchWithDefaults()
 	check := sdk.NewLookerGitCloneCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "repo-url") {
-		if repoUrl == "" {
-			patch.SetRepoUrlNil()
-			check.SetRepoUrlNil()
-		} else {
-			patch.SetRepoUrl(repoUrl)
-			check.SetRepoUrl(repoUrl)
-		}
+		patch.SetRepoUrl(repoUrl)
+		check.SetRepoUrl(repoUrl)
 	}
 	if changed(cmd, "ssh-key", "ssh-key-prompt") {
 		if sshKey == "" {
@@ -10917,13 +10639,8 @@ func buildConnectionsUpdatePowerBi(cmd *cobra.Command, api *sdk.APIClient, curre
 	patch := sdk.NewPowerBiCredentialsPatchWithDefaults()
 	check := sdk.NewPowerBiCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "app-client-id") {
-		if appClientId == "" {
-			patch.SetAppClientIdNil()
-			check.SetAppClientIdNil()
-		} else {
-			patch.SetAppClientId(appClientId)
-			check.SetAppClientId(appClientId)
-		}
+		patch.SetAppClientId(appClientId)
+		check.SetAppClientId(appClientId)
 	}
 	if changed(cmd, "app-client-secret", "app-client-secret-prompt") {
 		if appClientSecret == "" {
@@ -10948,13 +10665,8 @@ func buildConnectionsUpdatePowerBi(cmd *cobra.Command, api *sdk.APIClient, curre
 		}
 	}
 	if changed(cmd, "tenant-id") {
-		if tenantId == "" {
-			patch.SetTenantIdNil()
-			check.SetTenantIdNil()
-		} else {
-			patch.SetTenantId(tenantId)
-			check.SetTenantId(tenantId)
-		}
+		patch.SetTenantId(tenantId)
+		check.SetTenantId(tenantId)
 	}
 	if changed(cmd, "username") {
 		if username == "" {
@@ -11088,13 +10800,8 @@ func buildConnectionsUpdateAzureDataFactory(cmd *cobra.Command, api *sdk.APIClie
 	patch := sdk.NewAzureDataFactoryCredentialsPatchWithDefaults()
 	check := sdk.NewAzureDataFactoryCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "app-client-id") {
-		if appClientId == "" {
-			patch.SetAppClientIdNil()
-			check.SetAppClientIdNil()
-		} else {
-			patch.SetAppClientId(appClientId)
-			check.SetAppClientId(appClientId)
-		}
+		patch.SetAppClientId(appClientId)
+		check.SetAppClientId(appClientId)
 	}
 	if changed(cmd, "app-client-secret", "app-client-secret-prompt") {
 		if appClientSecret == "" {
@@ -11106,40 +10813,20 @@ func buildConnectionsUpdateAzureDataFactory(cmd *cobra.Command, api *sdk.APIClie
 		}
 	}
 	if changed(cmd, "factory-name") {
-		if factoryName == "" {
-			patch.SetFactoryNameNil()
-			check.SetFactoryNameNil()
-		} else {
-			patch.SetFactoryName(factoryName)
-			check.SetFactoryName(factoryName)
-		}
+		patch.SetFactoryName(factoryName)
+		check.SetFactoryName(factoryName)
 	}
 	if changed(cmd, "resource-group-name") {
-		if resourceGroupName == "" {
-			patch.SetResourceGroupNameNil()
-			check.SetResourceGroupNameNil()
-		} else {
-			patch.SetResourceGroupName(resourceGroupName)
-			check.SetResourceGroupName(resourceGroupName)
-		}
+		patch.SetResourceGroupName(resourceGroupName)
+		check.SetResourceGroupName(resourceGroupName)
 	}
 	if changed(cmd, "subscription-id") {
-		if subscriptionId == "" {
-			patch.SetSubscriptionIdNil()
-			check.SetSubscriptionIdNil()
-		} else {
-			patch.SetSubscriptionId(subscriptionId)
-			check.SetSubscriptionId(subscriptionId)
-		}
+		patch.SetSubscriptionId(subscriptionId)
+		check.SetSubscriptionId(subscriptionId)
 	}
 	if changed(cmd, "tenant-id") {
-		if tenantId == "" {
-			patch.SetTenantIdNil()
-			check.SetTenantIdNil()
-		} else {
-			patch.SetTenantId(tenantId)
-			check.SetTenantId(tenantId)
-		}
+		patch.SetTenantId(tenantId)
+		check.SetTenantId(tenantId)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -11396,13 +11083,8 @@ func buildConnectionsUpdateMulesoft(cmd *cobra.Command, api *sdk.APIClient, curr
 	patch := sdk.NewMulesoftCredentialsPatchWithDefaults()
 	check := sdk.NewMulesoftCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "app-client-id") {
-		if appClientId == "" {
-			patch.SetAppClientIdNil()
-			check.SetAppClientIdNil()
-		} else {
-			patch.SetAppClientId(appClientId)
-			check.SetAppClientId(appClientId)
-		}
+		patch.SetAppClientId(appClientId)
+		check.SetAppClientId(appClientId)
 	}
 	if changed(cmd, "app-client-secret", "app-client-secret-prompt") {
 		if appClientSecret == "" {
@@ -11468,13 +11150,8 @@ func buildConnectionsUpdateGcpDataform(cmd *cobra.Command, api *sdk.APIClient, c
 		check.SetLocations(locations)
 	}
 	if changed(cmd, "project-id") {
-		if projectId == "" {
-			patch.SetProjectIdNil()
-			check.SetProjectIdNil()
-		} else {
-			patch.SetProjectId(projectId)
-			check.SetProjectId(projectId)
-		}
+		patch.SetProjectId(projectId)
+		check.SetProjectId(projectId)
 	}
 	if changed(cmd, "service-account-key", "service-account-key-prompt") {
 		if serviceAccountKey == "" {
@@ -11508,11 +11185,7 @@ func buildConnectionsUpdateAirflow(cmd *cobra.Command, api *sdk.APIClient, curre
 	}
 	patch := sdk.NewAirflowCredentialsPatchWithDefaults()
 	if changed(cmd, "host-name") {
-		if hostName == "" {
-			patch.SetHostNameNil()
-		} else {
-			patch.SetHostName(hostName)
-		}
+		patch.SetHostName(hostName)
 	}
 	return &connectionsUpdateCredentials{
 		patch: func(ctx context.Context) (*http.Response, error) {
@@ -11557,22 +11230,12 @@ func buildConnectionsUpdatePinecone(cmd *cobra.Command, api *sdk.APIClient, curr
 		}
 	}
 	if changed(cmd, "environment") {
-		if environment == "" {
-			patch.SetEnvironmentNil()
-			check.SetEnvironmentNil()
-		} else {
-			patch.SetEnvironment(environment)
-			check.SetEnvironment(environment)
-		}
+		patch.SetEnvironment(environment)
+		check.SetEnvironment(environment)
 	}
 	if changed(cmd, "project-id") {
-		if projectId == "" {
-			patch.SetProjectIdNil()
-			check.SetProjectIdNil()
-		} else {
-			patch.SetProjectId(projectId)
-			check.SetProjectId(projectId)
-		}
+		patch.SetProjectId(projectId)
+		check.SetProjectId(projectId)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -11626,13 +11289,8 @@ func buildConnectionsUpdateDbtCloudWebhook(cmd *cobra.Command, api *sdk.APIClien
 	patch := sdk.NewDbtCloudWebhookCredentialsPatchWithDefaults()
 	check := sdk.NewDbtCloudWebhookCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "account-id") {
-		if accountId == "" {
-			patch.SetAccountIdNil()
-			check.SetAccountIdNil()
-		} else {
-			patch.SetAccountId(accountId)
-			check.SetAccountId(accountId)
-		}
+		patch.SetAccountId(accountId)
+		check.SetAccountId(accountId)
 	}
 	if changed(cmd, "base-url") {
 		if baseUrl == "" {
@@ -11662,13 +11320,8 @@ func buildConnectionsUpdateDbtCloudWebhook(cmd *cobra.Command, api *sdk.APIClien
 		}
 	}
 	if changed(cmd, "webhook-id") {
-		if webhookId == "" {
-			patch.SetWebhookIdNil()
-			check.SetWebhookIdNil()
-		} else {
-			patch.SetWebhookId(webhookId)
-			check.SetWebhookId(webhookId)
-		}
+		patch.SetWebhookId(webhookId)
+		check.SetWebhookId(webhookId)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -11920,18 +11573,10 @@ func buildConnectionsUpdateS3(cmd *cobra.Command, api *sdk.APIClient, currentCre
 	}
 	patch := sdk.NewS3CredentialsPatchWithDefaults()
 	if changed(cmd, "assumable-role") {
-		if assumableRole == "" {
-			patch.SetAssumableRoleNil()
-		} else {
-			patch.SetAssumableRole(assumableRole)
-		}
+		patch.SetAssumableRole(assumableRole)
 	}
 	if changed(cmd, "bucket") {
-		if bucket == "" {
-			patch.SetBucketNil()
-		} else {
-			patch.SetBucket(bucket)
-		}
+		patch.SetBucket(bucket)
 	}
 	if changed(cmd, "external-id") {
 		if externalId == "" {
@@ -11941,11 +11586,7 @@ func buildConnectionsUpdateS3(cmd *cobra.Command, api *sdk.APIClient, currentCre
 		}
 	}
 	if changed(cmd, "prefix") {
-		if prefix == "" {
-			patch.SetPrefixNil()
-		} else {
-			patch.SetPrefix(prefix)
-		}
+		patch.SetPrefix(prefix)
 	}
 	return &connectionsUpdateCredentials{
 		patch: func(ctx context.Context) (*http.Response, error) {
@@ -11987,18 +11628,10 @@ func buildConnectionsUpdateHiveS3(cmd *cobra.Command, api *sdk.APIClient, curren
 	}
 	patch := sdk.NewHiveS3CredentialsPatchWithDefaults()
 	if changed(cmd, "assumable-role") {
-		if assumableRole == "" {
-			patch.SetAssumableRoleNil()
-		} else {
-			patch.SetAssumableRole(assumableRole)
-		}
+		patch.SetAssumableRole(assumableRole)
 	}
 	if changed(cmd, "bucket") {
-		if bucket == "" {
-			patch.SetBucketNil()
-		} else {
-			patch.SetBucket(bucket)
-		}
+		patch.SetBucket(bucket)
 	}
 	if changed(cmd, "external-id") {
 		if externalId == "" {
@@ -12008,11 +11641,7 @@ func buildConnectionsUpdateHiveS3(cmd *cobra.Command, api *sdk.APIClient, curren
 		}
 	}
 	if changed(cmd, "prefix") {
-		if prefix == "" {
-			patch.SetPrefixNil()
-		} else {
-			patch.SetPrefix(prefix)
-		}
+		patch.SetPrefix(prefix)
 	}
 	return &connectionsUpdateCredentials{
 		patch: func(ctx context.Context) (*http.Response, error) {
@@ -12124,13 +11753,8 @@ func buildConnectionsUpdateSpark(cmd *cobra.Command, api *sdk.APIClient, current
 		}
 	}
 	if changed(cmd, "user") {
-		if user == "" {
-			patch.SetUserNil()
-			check.SetUserNil()
-		} else {
-			patch.SetUser(user)
-			check.SetUser(user)
-		}
+		patch.SetUser(user)
+		check.SetUser(user)
 	}
 	return &connectionsUpdateCredentials{
 		validate: func(ctx context.Context, deploymentId string) (*sdk.ValidationRunOut, *http.Response, error) {
@@ -12223,13 +11847,8 @@ func buildConnectionsUpdateSelfHostedAws(cmd *cobra.Command, api *sdk.APIClient,
 		}
 	}
 	if changed(cmd, "self-hosted-aws-secret") {
-		if selfHostedAwsAwsSecret == "" {
-			patch.SetAwsSecretNil()
-			check.SetAwsSecretNil()
-		} else {
-			patch.SetAwsSecret(selfHostedAwsAwsSecret)
-			check.SetAwsSecret(selfHostedAwsAwsSecret)
-		}
+		patch.SetAwsSecret(selfHostedAwsAwsSecret)
+		check.SetAwsSecret(selfHostedAwsAwsSecret)
 	}
 	if changed(cmd, "bq-project-id") {
 		if bqProjectId == "" {
@@ -12346,13 +11965,8 @@ func buildConnectionsUpdateSelfHostedGcp(cmd *cobra.Command, api *sdk.APIClient,
 		}
 	}
 	if changed(cmd, "self-hosted-gcp-secret") {
-		if selfHostedGcpGcpSecret == "" {
-			patch.SetGcpSecretNil()
-			check.SetGcpSecretNil()
-		} else {
-			patch.SetGcpSecret(selfHostedGcpGcpSecret)
-			check.SetGcpSecret(selfHostedGcpGcpSecret)
-		}
+		patch.SetGcpSecret(selfHostedGcpGcpSecret)
+		check.SetGcpSecret(selfHostedGcpGcpSecret)
 	}
 	if changed(cmd, "sql-warehouse-id") {
 		if sqlWarehouseId == "" {
@@ -12438,13 +12052,8 @@ func buildConnectionsUpdateSelfHostedAzure(cmd *cobra.Command, api *sdk.APIClien
 	patch := sdk.NewAzureKeyVaultCredentialsPatchWithDefaults()
 	check := sdk.NewAzureKeyVaultCredentialsChangeValidateInWithDefaults()
 	if changed(cmd, "self-hosted-azure-akv-secret") {
-		if selfHostedAzureAkvSecret == "" {
-			patch.SetAkvSecretNil()
-			check.SetAkvSecretNil()
-		} else {
-			patch.SetAkvSecret(selfHostedAzureAkvSecret)
-			check.SetAkvSecret(selfHostedAzureAkvSecret)
-		}
+		patch.SetAkvSecret(selfHostedAzureAkvSecret)
+		check.SetAkvSecret(selfHostedAzureAkvSecret)
 	}
 	if changed(cmd, "self-hosted-azure-akv-vault-name") {
 		if selfHostedAzureAkvVaultName == "" {
@@ -12577,13 +12186,8 @@ func buildConnectionsUpdateSelfHostedEnvVar(cmd *cobra.Command, api *sdk.APIClie
 		}
 	}
 	if changed(cmd, "self-hosted-env-var-name") {
-		if selfHostedEnvVarEnvVarName == "" {
-			patch.SetEnvVarNameNil()
-			check.SetEnvVarNameNil()
-		} else {
-			patch.SetEnvVarName(selfHostedEnvVarEnvVarName)
-			check.SetEnvVarName(selfHostedEnvVarEnvVarName)
-		}
+		patch.SetEnvVarName(selfHostedEnvVarEnvVarName)
+		check.SetEnvVarName(selfHostedEnvVarEnvVarName)
 	}
 	if changed(cmd, "self-hosted-env-var-kms-key-id") {
 		if selfHostedEnvVarKmsKeyId == "" {
@@ -12682,13 +12286,8 @@ func buildConnectionsUpdateSelfHostedFile(cmd *cobra.Command, api *sdk.APIClient
 		}
 	}
 	if changed(cmd, "self-hosted-file-path") {
-		if selfHostedFileFilePath == "" {
-			patch.SetFilePathNil()
-			check.SetFilePathNil()
-		} else {
-			patch.SetFilePath(selfHostedFileFilePath)
-			check.SetFilePath(selfHostedFileFilePath)
-		}
+		patch.SetFilePath(selfHostedFileFilePath)
+		check.SetFilePath(selfHostedFileFilePath)
 	}
 	if changed(cmd, "sql-warehouse-id") {
 		if sqlWarehouseId == "" {
