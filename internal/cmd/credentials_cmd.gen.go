@@ -491,12 +491,9 @@ func newCredentialsCreateAzureSqlDatabaseCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "azure-sql-database",
 		Short: "Create Azure SQL Database credentials",
-		Long:  "Store an Azure SQL Database login for connections to use.\n\nMonte Carlo keeps the password and returns everything else. Create the credentials first, then\ncreate a connection that references them. Nothing is checked against Azure SQL Database here.\n\nAn account holds a limited number of credentials; past that the create is refused.",
+		Long:  "Store an Azure SQL Database login for connections to use.\n\nMonte Carlo keeps the password and returns everything else. Create the credentials first, then\ncreate a connection that references them. Nothing is checked against Azure SQL Database here.\n\n`auth_mode` decides what else to send: `user` and `password` for `sql`, or nothing more for\n`managed_identity`, with `identity_client_id` for a user-assigned identity. A connection with\n`managed_identity` needs a deployment whose collection agent runs in Azure. An account holds\na limited number of credentials; past that the create is refused.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-				return err
-			}
 			api, ctx, err := apiClient(cmd)
 			if err != nil {
 				return err
@@ -510,37 +507,63 @@ func newCredentialsCreateAzureSqlDatabaseCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			user, err := flagString(cmd, "user")
-			if err != nil {
-				return err
-			}
-			password, err := flagSecret(cmd, "password")
-			if err != nil {
-				return err
-			}
 			dbName, err := flagString(cmd, "db-name")
 			if err != nil {
 				return err
 			}
-			body := sdk.NewAzureSqlDatabaseCredentialsIn(host, port, user, password, dbName)
+			body := sdk.NewAzureSqlDatabaseCredentialsIn(host, port, dbName)
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewAzureSqlDatabaseAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				password, err := flagSecret(cmd, "password")
+				if err != nil {
+					return err
+				}
+				body.SetPassword(password)
+			}
+			if changed(cmd, "user") {
+				user, err := flagString(cmd, "user")
+				if err != nil {
+					return err
+				}
+				body.SetUser(user)
+			}
 			req = req.AzureSqlDatabaseCredentialsIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "auth_mode", "identity_client_id")
 		},
 	}
 	cmd.Flags().String("host", "", "Hostname of the database endpoint.")
 	_ = cmd.MarkFlagRequired("host")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	_ = cmd.MarkFlagRequired("port")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
-	_ = cmd.MarkFlagRequired("user")
-	cmd.Flags().String("password", "", "Password of the database user. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	_ = cmd.MarkFlagRequired("db-name")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedAzureSqlDatabaseAuthModeEnumValues))
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
+	cmd.Flags().String("password", "", "Password of user, for sql. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
+	cmd.Flags().String("user", "", "SQL login Monte Carlo signs in as, for sql.")
 	return cmd
 }
 
@@ -2282,12 +2305,9 @@ func newCredentialsCreatePostgresCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "postgres",
 		Short: "Create PostgreSQL credentials",
-		Long:  "Store a PostgreSQL login for connections to use.\n\nMonte Carlo keeps the password and returns everything else. Create the credentials first, then\ncreate a connection that references them. Nothing is checked against PostgreSQL here.\n\nSend `ssl_ca_data` to check the server against your own CA, or `ssl_disabled` to connect without\nTLS. The two cannot be combined. An account holds a limited number of credentials; past that the\ncreate is refused.",
+		Long:  "Store a PostgreSQL login for connections to use.\n\nMonte Carlo keeps the password and returns everything else. Create the credentials first, then\ncreate a connection that references them. Nothing is checked against PostgreSQL here.\n\nSend `ssl_ca_data` to check the server against your own CA, or `ssl_disabled` to connect without\nTLS. The two cannot be combined.\n\n`auth_mode` decides what else to send: `password` for `password`, or nothing more for\n`managed_identity`, with `identity_client_id` for a user-assigned identity. With\n`managed_identity`, `user` is the PostgreSQL role the identity signs in as, and a connection\nneeds a deployment whose collection agent runs in Azure. An account holds a limited number of\ncredentials; past that the create is refused.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-				return err
-			}
 			api, ctx, err := apiClient(cmd)
 			if err != nil {
 				return err
@@ -2305,15 +2325,36 @@ func newCredentialsCreatePostgresCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			password, err := flagSecret(cmd, "password")
-			if err != nil {
-				return err
-			}
 			dbName, err := flagString(cmd, "db-name")
 			if err != nil {
 				return err
 			}
-			body := sdk.NewPostgresCredentialsIn(host, port, user, password, dbName)
+			body := sdk.NewPostgresCredentialsIn(host, port, user, dbName)
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewPostgresAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				password, err := flagSecret(cmd, "password")
+				if err != nil {
+					return err
+				}
+				body.SetPassword(password)
+			}
 			if changed(cmd, "rds-proxy") {
 				rdsProxy, err := flagBool(cmd, "rds-proxy")
 				if err != nil {
@@ -2361,7 +2402,7 @@ func newCredentialsCreatePostgresCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "rds_proxy")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "rds_proxy", "auth_mode", "identity_client_id")
 		},
 	}
 	cmd.Flags().String("host", "", "Hostname of the database endpoint.")
@@ -2370,10 +2411,13 @@ func newCredentialsCreatePostgresCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("port")
 	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
 	_ = cmd.MarkFlagRequired("user")
-	cmd.Flags().String("password", "", "Password of the database user. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	_ = cmd.MarkFlagRequired("db-name")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. password takes password. managed_identity is for Azure Database for PostgreSQL: it signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. user is then the PostgreSQL role the identity signs in as. Its host must end in .postgres.database.azure.com, .postgres.database.usgovcloudapi.net, .postgres.database.chinacloudapi.cn, and it cannot be combined with rds_proxy or ssl_disabled.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedPostgresAuthModeEnumValues))
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
+	cmd.Flags().String("password", "", "Password of user, for password. Stored by Monte Carlo and never returned. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Bool("rds-proxy", false, "Whether host is an Amazon RDS Proxy endpoint.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of the CA certificate the server's certificate is checked against.")
 	cmd.Flags().Bool("ssl-disabled", false, "Connect without TLS.")
@@ -3129,7 +3173,7 @@ func newCredentialsCreateSqlServerCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "sql-server",
 		Short: "Create SQL Server credentials",
-		Long:  "Store a SQL Server login for connections to use.\n\nMonte Carlo keeps the password or the keytab and returns everything else. Create the\ncredentials first, then create a connection that references them. Nothing is checked\nagainst SQL Server here.\n\n`auth_mode` decides what else to send: `user` and `password` for `sql`, or `realm`, `kdc`,\n`principal` and one of `keytab_base64` or `password` for `kerberos`. An account holds a\nlimited number of credentials; past that the create is refused.",
+		Long:  "Store a SQL Server login for connections to use.\n\nMonte Carlo keeps the password or the keytab and returns everything else. Create the\ncredentials first, then create a connection that references them. Nothing is checked\nagainst SQL Server here.\n\n`auth_mode` decides what else to send: `user` and `password` for `sql`, `realm`, `kdc`,\n`principal` and one of `keytab_base64` or `password` for `kerberos`, or nothing more for\n`managed_identity`, with `identity_client_id` for a user-assigned identity. A connection with\n`managed_identity` needs a deployment whose collection agent runs in Azure. An account holds\na limited number of credentials; past that the create is refused.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -3163,6 +3207,13 @@ func newCredentialsCreateSqlServerCmd() *cobra.Command {
 					return err
 				}
 				body.SetDbName(dbName)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "kdc") {
 				kdc, err := flagString(cmd, "kdc")
@@ -3211,16 +3262,17 @@ func newCredentialsCreateSqlServerCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "auth_mode", "user", "realm", "kdc", "principal")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "auth_mode", "user", "realm", "kdc", "principal", "identity_client_id")
 		},
 	}
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. For kerberos, the fully qualified name the server's service principal is registered under.")
 	_ = cmd.MarkFlagRequired("host")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	_ = cmd.MarkFlagRequired("port")
-	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
 	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedSqlServerAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("kdc", "", "Hostname of the key distribution center, optionally with :port, for kerberos.")
 	cmd.Flags().String("keytab-base64", "", "Base64-encoded keytab for principal, for kerberos. Send this or password. Stored by Monte Carlo and never returned. Visible in the process list; --keytab-base64-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("keytab-base64-prompt", false, "Read --keytab-base64 from a hidden prompt instead of the command line.")
@@ -5014,7 +5066,7 @@ func newCredentialsGetAzureSqlDatabaseCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "auth_mode", "identity_client_id")
 		},
 	}
 	return cmd
@@ -5608,7 +5660,7 @@ func newCredentialsGetPostgresCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "rds_proxy")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "rds_proxy", "auth_mode", "identity_client_id")
 		},
 	}
 	return cmd
@@ -5828,7 +5880,7 @@ func newCredentialsGetSqlServerCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "auth_mode", "user", "realm", "kdc", "principal")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "auth_mode", "user", "realm", "kdc", "principal", "identity_client_id")
 		},
 	}
 	return cmd
@@ -6452,7 +6504,7 @@ func newCredentialsUpdateAzureSqlDatabaseCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "azure-sql-database <credentials_id>",
 		Short: "Update Azure SQL Database credentials",
-		Long:  "Change Azure SQL Database credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to change: a\nfield left out is unchanged, and `password` set to null is unchanged. Sending an empty body\nreturns the credentials as they are.",
+		Long:  "Change Azure SQL Database credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to change: a\nfield left out is unchanged, and `password` set to null is unchanged. A new `auth_mode` drops\nthe fields and the secret of the old one. A change to `managed_identity` is refused while a\nconnection using the credentials runs on a deployment with no agent in Azure. Sending an\nempty body returns the credentials as they are.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -6461,6 +6513,17 @@ func newCredentialsUpdateAzureSqlDatabaseCmd() *cobra.Command {
 			}
 			req := api.CredentialsAPI.UpdateAzureSqlDatabaseCredentials(ctx, args[0])
 			body := sdk.NewAzureSqlDatabaseCredentialsPatch()
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewAzureSqlDatabaseAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
 			if changed(cmd, "db-name") {
 				dbName, err := flagString(cmd, "db-name")
 				if err != nil {
@@ -6474,6 +6537,13 @@ func newCredentialsUpdateAzureSqlDatabaseCmd() *cobra.Command {
 					return err
 				}
 				body.SetHost(host)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "password", "password-prompt") {
 				password, err := flagSecret(cmd, "password")
@@ -6501,15 +6571,18 @@ func newCredentialsUpdateAzureSqlDatabaseCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "auth_mode", "identity_client_id")
 		},
 	}
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedAzureSqlDatabaseAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
+	cmd.Flags().String("user", "", "SQL login Monte Carlo signs in as, for sql.")
 	return cmd
 }
 
@@ -8337,7 +8410,7 @@ func newCredentialsUpdatePostgresCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "postgres <credentials_id>",
 		Short: "Update PostgreSQL credentials",
-		Long:  "Change PostgreSQL credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to change: a\nfield left out is unchanged, a setting or an `ssl_*` field set to null is cleared, and\n`password` set to null is unchanged. Sending an empty body returns the credentials as they are.",
+		Long:  "Change PostgreSQL credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to change: a\nfield left out is unchanged, a setting or an `ssl_*` field set to null is cleared, and\n`password` set to null is unchanged. A new `auth_mode` drops the fields and the secret of the\nold one. A change to `managed_identity` is refused while a connection using the credentials\nruns on a deployment with no agent in Azure. Sending an empty body returns the credentials as\nthey are.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -8346,6 +8419,17 @@ func newCredentialsUpdatePostgresCmd() *cobra.Command {
 			}
 			req := api.CredentialsAPI.UpdatePostgresCredentials(ctx, args[0])
 			body := sdk.NewPostgresCredentialsPatch()
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewPostgresAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
 			if changed(cmd, "db-name") {
 				dbName, err := flagString(cmd, "db-name")
 				if err != nil {
@@ -8359,6 +8443,13 @@ func newCredentialsUpdatePostgresCmd() *cobra.Command {
 					return err
 				}
 				body.SetHost(host)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "password", "password-prompt") {
 				password, err := flagSecret(cmd, "password")
@@ -8428,11 +8519,14 @@ func newCredentialsUpdatePostgresCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "rds_proxy")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "user", "ssl_ca_data", "ssl_disabled", "ssl_verify_cert", "ssl_verify_identity", "ssl_skip_cert_verification", "rds_proxy", "auth_mode", "identity_client_id")
 		},
 	}
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. password takes password. managed_identity is for Azure Database for PostgreSQL: it signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. user is then the PostgreSQL role the identity signs in as. Its host must end in .postgres.database.azure.com, .postgres.database.usgovcloudapi.net, .postgres.database.chinacloudapi.cn, and it cannot be combined with rds_proxy or ssl_disabled.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedPostgresAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
@@ -9240,7 +9334,7 @@ func newCredentialsUpdateSqlServerCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "sql-server <credentials_id>",
 		Short: "Update SQL Server credentials",
-		Long:  "Change SQL Server credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to change.\nA new `auth_mode` drops the fields and the secret of the old one, so send the new mode's\nfields with it. Sending an empty body returns the credentials as they are.",
+		Long:  "Change SQL Server credentials in place.\n\nEvery connection using the credentials picks up the change. Send only the fields to change.\nA new `auth_mode` drops the fields and the secret of the old one, so send the new mode's\nfields with it. A change to `managed_identity` is refused while a connection using the\ncredentials runs on a deployment with no agent in Azure. Sending an empty body returns the\ncredentials as they are.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			api, ctx, err := apiClient(cmd)
@@ -9273,6 +9367,13 @@ func newCredentialsUpdateSqlServerCmd() *cobra.Command {
 					return err
 				}
 				body.SetHost(host)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "kdc") {
 				kdc, err := flagString(cmd, "kdc")
@@ -9328,13 +9429,14 @@ func newCredentialsUpdateSqlServerCmd() *cobra.Command {
 			if err != nil {
 				return apiErr(resp, err)
 			}
-			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "auth_mode", "user", "realm", "kdc", "principal")
+			return render(cmd, out, "id", "connection_type", "storage_type", "created_time", "host", "port", "db_name", "auth_mode", "user", "realm", "kdc", "principal", "identity_client_id")
 		},
 	}
-	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
 	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedSqlServerAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. For kerberos, the fully qualified name the server's service principal is registered under. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("kdc", "", "Hostname of the key distribution center, optionally with :port, for kerberos. Changing it requires sending the credentials' secrets again.")
 	cmd.Flags().String("keytab-base64", "", "Base64-encoded keytab for principal, for kerberos. Send this or password. Stored by Monte Carlo and never returned. Visible in the process list; --keytab-base64-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("keytab-base64-prompt", false, "Read --keytab-base64 from a hidden prompt instead of the command line.")
@@ -10932,9 +11034,6 @@ func newCredentialsValidateAzureSqlDatabaseCmd() *cobra.Command {
 		Long:  "Check a candidate Azure SQL Database login against Azure SQL Database.\n\nNo credentials are created. Send the values you would create the credentials with, and a\ndeployment to run them from, and the checks run against your Azure SQL Database.\n\nThe response is the run as it starts, and `Location` names where to read it. Poll that\nuntil the run's status is `completed`; each validation carries its own verdict.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-				return err
-			}
 			api, ctx, err := apiClient(cmd)
 			if err != nil {
 				return err
@@ -10952,19 +11051,43 @@ func newCredentialsValidateAzureSqlDatabaseCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			user, err := flagString(cmd, "user")
-			if err != nil {
-				return err
-			}
-			password, err := flagSecret(cmd, "password")
-			if err != nil {
-				return err
-			}
 			dbName, err := flagString(cmd, "db-name")
 			if err != nil {
 				return err
 			}
-			body := sdk.NewAzureSqlDatabaseCredentialsValidateIn(deploymentId, host, port, user, password, dbName)
+			body := sdk.NewAzureSqlDatabaseCredentialsValidateIn(deploymentId, host, port, dbName)
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewAzureSqlDatabaseAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				password, err := flagSecret(cmd, "password")
+				if err != nil {
+					return err
+				}
+				body.SetPassword(password)
+			}
+			if changed(cmd, "user") {
+				user, err := flagString(cmd, "user")
+				if err != nil {
+					return err
+				}
+				body.SetUser(user)
+			}
 			req = req.AzureSqlDatabaseCredentialsValidateIn(*body)
 			out, resp, err := retryOnTransient(cmd, req.Execute)
 			if err != nil {
@@ -11009,12 +11132,14 @@ func newCredentialsValidateAzureSqlDatabaseCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("host")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	_ = cmd.MarkFlagRequired("port")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
-	_ = cmd.MarkFlagRequired("user")
-	cmd.Flags().String("password", "", "Password of the database user. Used for this check and not kept. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	_ = cmd.MarkFlagRequired("db-name")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedAzureSqlDatabaseAuthModeEnumValues))
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
+	cmd.Flags().String("password", "", "Password of user, for sql. Used for this check and not kept. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
+	cmd.Flags().String("user", "", "SQL login Monte Carlo signs in as, for sql.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -11036,6 +11161,17 @@ func newCredentialsValidateAzureSqlDatabaseChangeCmd() *cobra.Command {
 				return err
 			}
 			body := sdk.NewAzureSqlDatabaseCredentialsChangeValidateIn(deploymentId)
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewAzureSqlDatabaseAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
 			if changed(cmd, "db-name") {
 				dbName, err := flagString(cmd, "db-name")
 				if err != nil {
@@ -11049,6 +11185,13 @@ func newCredentialsValidateAzureSqlDatabaseChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetHost(host)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "password", "password-prompt") {
 				password, err := flagSecret(cmd, "password")
@@ -11111,12 +11254,15 @@ func newCredentialsValidateAzureSqlDatabaseChangeCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedAzureSqlDatabaseAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
-	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
+	cmd.Flags().String("user", "", "SQL login Monte Carlo signs in as, for sql.")
 	cmd.Flags().Bool("no-wait", false, "Print the run as it starts, without waiting for it to finish.")
 	return cmd
 }
@@ -16006,9 +16152,6 @@ func newCredentialsValidatePostgresCmd() *cobra.Command {
 		Long:  "Check a candidate PostgreSQL login against PostgreSQL.\n\nNo credentials are created. Send the values you would create the credentials with, and a\ndeployment to run them from, and the checks run against your PostgreSQL database.\n\nThe response is the run as it starts, and `Location` names where to read it. Poll that\nuntil the run's status is `completed`; each validation carries its own verdict.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := requireAny(cmd, "password", "password-prompt"); err != nil {
-				return err
-			}
 			api, ctx, err := apiClient(cmd)
 			if err != nil {
 				return err
@@ -16030,15 +16173,36 @@ func newCredentialsValidatePostgresCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			password, err := flagSecret(cmd, "password")
-			if err != nil {
-				return err
-			}
 			dbName, err := flagString(cmd, "db-name")
 			if err != nil {
 				return err
 			}
-			body := sdk.NewPostgresCredentialsValidateIn(deploymentId, host, port, user, password, dbName)
+			body := sdk.NewPostgresCredentialsValidateIn(deploymentId, host, port, user, dbName)
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewPostgresAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
+			}
+			if changed(cmd, "password", "password-prompt") {
+				password, err := flagSecret(cmd, "password")
+				if err != nil {
+					return err
+				}
+				body.SetPassword(password)
+			}
 			if changed(cmd, "rds-proxy") {
 				rdsProxy, err := flagBool(cmd, "rds-proxy")
 				if err != nil {
@@ -16127,10 +16291,13 @@ func newCredentialsValidatePostgresCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("port")
 	cmd.Flags().String("user", "", "Database user Monte Carlo logs in as.")
 	_ = cmd.MarkFlagRequired("user")
-	cmd.Flags().String("password", "", "Password of the database user. Used for this check and not kept. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
-	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	_ = cmd.MarkFlagRequired("db-name")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. password takes password. managed_identity is for Azure Database for PostgreSQL: it signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. user is then the PostgreSQL role the identity signs in as. Its host must end in .postgres.database.azure.com, .postgres.database.usgovcloudapi.net, .postgres.database.chinacloudapi.cn, and it cannot be combined with rds_proxy or ssl_disabled.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedPostgresAuthModeEnumValues))
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
+	cmd.Flags().String("password", "", "Password of user, for password. Used for this check and not kept. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
+	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Bool("rds-proxy", false, "Whether host is an Amazon RDS Proxy endpoint.")
 	cmd.Flags().String("ssl-ca-data", "", "PEM text of the CA certificate the server's certificate is checked against.")
 	cmd.Flags().Bool("ssl-disabled", false, "Connect without TLS.")
@@ -16158,6 +16325,17 @@ func newCredentialsValidatePostgresChangeCmd() *cobra.Command {
 				return err
 			}
 			body := sdk.NewPostgresCredentialsChangeValidateIn(deploymentId)
+			if changed(cmd, "auth-mode") {
+				authModeValue, err := flagString(cmd, "auth-mode")
+				if err != nil {
+					return err
+				}
+				authMode, err := sdk.NewPostgresAuthModeFromValue(authModeValue)
+				if err != nil {
+					return usageError("%w", err)
+				}
+				body.SetAuthMode(*authMode)
+			}
 			if changed(cmd, "db-name") {
 				dbName, err := flagString(cmd, "db-name")
 				if err != nil {
@@ -16171,6 +16349,13 @@ func newCredentialsValidatePostgresChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetHost(host)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "password", "password-prompt") {
 				password, err := flagSecret(cmd, "password")
@@ -16275,8 +16460,11 @@ func newCredentialsValidatePostgresChangeCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. password takes password. managed_identity is for Azure Database for PostgreSQL: it signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. user is then the PostgreSQL role the identity signs in as. Its host must end in .postgres.database.azure.com, .postgres.database.usgovcloudapi.net, .postgres.database.chinacloudapi.cn, and it cannot be combined with rds_proxy or ssl_disabled.")
+	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedPostgresAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("password", "", "New password of the database user. Visible in the process list; --password-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("password-prompt", false, "Read --password from a hidden prompt instead of the command line.")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
@@ -18090,6 +18278,13 @@ func newCredentialsValidateSqlServerCmd() *cobra.Command {
 				}
 				body.SetDbName(dbName)
 			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
+			}
 			if changed(cmd, "kdc") {
 				kdc, err := flagString(cmd, "kdc")
 				if err != nil {
@@ -18176,9 +18371,10 @@ func newCredentialsValidateSqlServerCmd() *cobra.Command {
 	_ = cmd.MarkFlagRequired("host")
 	cmd.Flags().Int32("port", 0, "Port the database listens on.")
 	_ = cmd.MarkFlagRequired("port")
-	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
 	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedSqlServerAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("kdc", "", "Hostname of the key distribution center, optionally with :port, for kerberos.")
 	cmd.Flags().String("keytab-base64", "", "Base64-encoded keytab for principal, for kerberos. Send this or password. Used for this check and not kept. Visible in the process list; --keytab-base64-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("keytab-base64-prompt", false, "Read --keytab-base64 from a hidden prompt instead of the command line.")
@@ -18232,6 +18428,13 @@ func newCredentialsValidateSqlServerChangeCmd() *cobra.Command {
 					return err
 				}
 				body.SetHost(host)
+			}
+			if changed(cmd, "identity-client-id") {
+				identityClientId, err := flagString(cmd, "identity-client-id")
+				if err != nil {
+					return err
+				}
+				body.SetIdentityClientId(identityClientId)
 			}
 			if changed(cmd, "kdc") {
 				kdc, err := flagString(cmd, "kdc")
@@ -18322,10 +18525,11 @@ func newCredentialsValidateSqlServerChangeCmd() *cobra.Command {
 	}
 	cmd.Flags().String("deployment-id", "", "Deployment that runs the validations. It has to be one GET /deployments lists, and it has to be able to reach the system the credentials are for.")
 	_ = cmd.MarkFlagRequired("deployment-id")
-	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password.")
+	cmd.Flags().String("auth-mode", "", "How Monte Carlo signs in. sql takes user and password. kerberos takes realm, kdc, principal, and one of keytab_base64 or password. managed_identity signs in as the Azure managed identity of the deployment's collection agent, which must run in Azure. It takes no secret, and an optional identity_client_id. Its host must end in .database.windows.net, .database.usgovcloudapi.net or .database.chinacloudapi.cn.")
 	_ = cmd.RegisterFlagCompletionFunc("auth-mode", enumCompletion(sdk.AllowedSqlServerAuthModeEnumValues))
 	cmd.Flags().String("db-name", "", "Database to connect to.")
 	cmd.Flags().String("host", "", "Hostname of the database endpoint. For kerberos, the fully qualified name the server's service principal is registered under. Changing it requires sending the credentials' secrets again.")
+	cmd.Flags().String("identity-client-id", "", "Client ID of the user-assigned managed identity Monte Carlo signs in as, for managed_identity. Leave it out to sign in as the agent's system-assigned identity.")
 	cmd.Flags().String("kdc", "", "Hostname of the key distribution center, optionally with :port, for kerberos. Changing it requires sending the credentials' secrets again.")
 	cmd.Flags().String("keytab-base64", "", "Base64-encoded keytab for principal, for kerberos. Send this or password. Stored by Monte Carlo and never returned. Visible in the process list; --keytab-base64-prompt asks for it instead, and @<path> reads it from a file.")
 	cmd.Flags().Bool("keytab-base64-prompt", false, "Read --keytab-base64 from a hidden prompt instead of the command line.")
